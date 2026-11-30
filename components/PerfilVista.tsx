@@ -9,6 +9,8 @@ import { SalvarTalento } from "./SalvarTalento";
 import { CopiarLink } from "@/components/CopiarLink";
 import { DenunciarPerfil } from "@/components/seguranca/DenunciarAntes";
 import { BotaoPdf } from "@/components/BotaoPdf";
+import { CabecalhoPdf, LinkNoPdf } from "@/components/PdfPortfolio";
+import { caminhoCurto } from "@/lib/link-curto";
 import { AbasObras } from "@/components/AbasObras";
 import type { Avaliacao } from "@/lib/conteudo";
 import { MINIMO_PARA_MEDIA, ROTULO_CRITERIO, mediasPorCriterio } from "@/lib/seguranca-dados";
@@ -73,6 +75,7 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes, voltar = false }: {
 
   return (
     <div className="container perfil">
+      <CabecalhoPdf />
       {(!publico || voltar) && (
         <p className="perfil-voltar">
           <Link href="/talentos" className="suave">← Voltar para talentos</Link>
@@ -163,13 +166,14 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes, voltar = false }: {
             )}
             <SalvarTalento slug={aluno.slug} />
             <div className="compartilhar">
-              <CopiarLink />
+              <CopiarLink url={aluno.real ? caminhoCurto(aluno.slug) : undefined} />
             </div>
             <DenunciarPerfil alunoId={aluno.id} slug={aluno.slug} nome={aluno.nome} />
             </>
           )}
           {acoes}
-          <BotaoPdf />
+          <BotaoPdf nome={aluno.nome} />
+          <LinkNoPdf aluno={aluno} />
         </aside>
 
         <div className="perfil-corpo">

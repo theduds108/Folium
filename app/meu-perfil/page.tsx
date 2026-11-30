@@ -1037,8 +1037,9 @@ function Editor(props: PropsEditor) {
                 Link público para clientes
               </label>
               <span className="ajuda">
-                Quem receber o link vê seus trabalhos e o “sobre” sem precisar de conta. WhatsApp, e-mail, currículo e
-                certificados continuam só para quem tem conta. Vale depois de salvar.
+                Seu link curto, para pôr no currículo, no LinkedIn e na bio. Quem receber vê seus trabalhos e o
+                “sobre” sem precisar de conta. WhatsApp, e-mail, currículo e certificados continuam só para quem tem
+                conta. Vale depois de salvar. Para baixar o portfólio em PDF, abra seu portfólio e toque em “Baixar em PDF”.
               </span>
               {r.linkPublico && r.slug && r.publicado && <CopiarLinkPublico slug={r.slug} />}
             </div>
