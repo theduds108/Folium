@@ -39,9 +39,9 @@ const entrar = async (page, u) => { await page.goto(BASE + "/entrar/"); await pa
   ok("talentos avisa quando não carrega", await page.getByText("Não deu para carregar os talentos").isVisible());
   // Salvar portfólio com falha na gravação dos trabalhos: os antigos voltam
   await page.goto(BASE + "/meu-perfil/"); await page.waitForTimeout(2500);
-  await fetch(MOCK + "/__fail?t=POST:trabalhos&n=1");
+  await fetch(MOCK + "/__fail?t=POST:trabalhos&n=3");
   await page.locator("input[placeholder='Como quer aparecer']").fill("Ana S.");
-  await page.getByRole("button", { name: /Salvar portfólio/ }).first().click(); await page.waitForTimeout(2000);
+  await page.getByRole("button", { name: /Salvar portfólio/ }).first().click(); await page.waitForTimeout(5000);
   const s1 = await st();
   ok("falha ao gravar trabalhos não apaga os antigos", s1.db.trabalhos.length === 2, String(s1.db.trabalhos.length));
   ok("e mostra o erro", (await page.locator(".erro").allTextContents()).join("").length > 0, (await page.locator(".erro").allTextContents()).join("/"));

@@ -51,6 +51,7 @@ import { BuscaEmpresa } from "@/components/BuscaEmpresa";
 import { ImportarCurriculo } from "@/components/ImportarCurriculo";
 import { mesmoTexto, type DadosCurriculo } from "@/lib/curriculo";
 import { SalvoLottie } from "@/components/animacoes/SalvoLottie";
+import { ErroSessao } from "@/lib/gravacao";
 import { CampoCoautores } from "@/components/CampoCoautores";
 import { ConvitesCollab } from "@/components/ConvitesCollab";
 import { ConvitePesquisa } from "@/components/ConvitePesquisa";
@@ -259,6 +260,9 @@ export default function MeuPerfil() {
     return (
       <Aviso titulo="Entre para montar seu portfólio">
         <p className="suave">Entre com seu nome de usuário e senha. No primeiro acesso, use o e-mail institucional.</p>
+        {temRascunhoGuardado() && (
+          <p className="suave">O que você tinha preenchido e não salvou ficou guardado neste aparelho: volta quando você entrar.</p>
+        )}
         <Link href="/entrar" className="botao botao-primario" style={{ width: "100%" }}>Entrar</Link>
       </Aviso>
     );
@@ -272,6 +276,15 @@ export default function MeuPerfil() {
       </Aviso>
     );
   return <Editor modo="banco" userId={usuario.id} email={usuario.email ?? ""} />;
+}
+
+/** Há preenchimento não salvo guardado neste aparelho (ex.: a sessão expirou na hora de salvar). */
+function temRascunhoGuardado() {
+  try {
+    return Object.keys(localStorage).some((k) => k.startsWith(`${CHAVE_AUTO}-`));
+  } catch {
+    return false;
+  }
 }
 
 function Aguarde({ texto }: { texto: string }) {
@@ -302,6 +315,10 @@ function Editor(props: PropsEditor) {
   const [pronto, setPronto] = useState(props.modo === "demo");
   const [salvo, setSalvo] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  /** A internet oscilou ou o login venceu no meio da gravação: o Fólium está tentando de novo sozinho. */
+  const [tentandoDeNovo, setTentandoDeNovo] = useState(false);
+  /** A última falha foi de login vencido: mostra o atalho para entrar de novo. */
+  const [erroSessao, setErroSessao] = useState(false);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   /** O perfil salvo não carregou: o editor fica fechado para ninguém salvar um formulário vazio por cima dele. */
@@ -444,6 +461,7 @@ function Editor(props: PropsEditor) {
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro("");
+    setErroSessao(false);
     if (!real) {
       try {
         localStorage.setItem(CHAVE, JSON.stringify(r));
@@ -475,6 +493,7 @@ function Editor(props: PropsEditor) {
       return;
     }
     setSalvando(true);
+    setTentandoDeNovo(false);
     try {
       const limparLinks = Object.fromEntries(Object.entries(r.links).filter(([, v]) => v && v.trim()).map(([k, v]) => [k, v!.trim()]));
       const { slug, idsTrabalhos } = await salvarPerfil(
@@ -530,7 +549,8 @@ function Editor(props: PropsEditor) {
           link: t.link.trim(),
           galeria: t.galeria,
           coautores: t.coautores,
-        }))
+        })),
+        { aoTentarDeNovo: () => setTentandoDeNovo(true) }
       );
       // Guarda o id que o banco deu a cada trabalho: a próxima gravação atualiza os mesmos
       // trabalhos, e os convites de collab (e os aceites dos colegas) continuam valendo.
@@ -552,8 +572,10 @@ function Editor(props: PropsEditor) {
       cadastrarEmpresas(r.experiencias.map((x) => x.lugar)).catch(() => {});
     } catch (e) {
       setErro((e as Error).message);
+      setErroSessao(e instanceof ErroSessao);
     } finally {
       setSalvando(false);
+      setTentandoDeNovo(false);
     }
   };
 
@@ -615,7 +637,7 @@ function Editor(props: PropsEditor) {
   const aplicarCurriculo = (d: DadosCurriculo, ok: Set<string>) => {
     setR((a) => {
       const n: Rascunho = { ...a, links: { ...a.links } };
-      if (ok.has("nome") && d.nome) n.nome = d.nome;
+      if (ok.has("nome") && d.nome) n.nome = d.nome.slice(0, 80);
       if (ok.has("titulo") && d.titulo) n.titulo = d.titulo.slice(0, 80);
       if (ok.has("curso") && d.curso) n.curso = d.curso;
       if (ok.has("semestre") && d.semestre) n.semestre = d.semestre;
@@ -1261,10 +1283,20 @@ function Editor(props: PropsEditor) {
         </nav>
 
         <div className="cartao barra-salvar">
-          {erro && <p className="erro" role="alert" style={{ margin: 0 }}>{erro}</p>}
+          {erro && (
+            <p className="erro" role="alert" style={{ margin: 0 }}>
+              {erro}
+              {erroSessao && (
+                <>
+                  {" "}
+                  <Link href="/entrar">Entrar de novo</Link>
+                </>
+              )}
+            </p>
+          )}
           <div className="barra-salvar-linha">
             <button className="botao botao-primario" type="submit" disabled={salvando || enviando !== null}>
-              {salvando ? "Salvando…" : real ? "Salvar portfólio" : "Salvar rascunho"}
+              {salvando ? (tentandoDeNovo ? "Conexão instável, tentando de novo…" : "Salvando…") : real ? "Salvar portfólio" : "Salvar rascunho"}
             </button>
             <span role="status" aria-live="polite">
               {salvo && (

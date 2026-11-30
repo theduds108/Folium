@@ -5,6 +5,7 @@ import type { Aluno, Certificado, Coautor, Experiencia, Formacao, Idioma, Links,
 import type { Oportunidade } from "./conteudo";
 import type { PerfilParaVagas } from "./compatibilidade";
 import { supabase } from "./supabase";
+import { comNovasTentativas, conferirLogin, sinalComPrazo } from "./gravacao";
 import { mb, prepararFoto } from "./validarFoto";
 
 const CORES = ["#4F7A3A", "#B0673B", "#6B4A34", "#2F3E2A", "#C98A4B", "#7C8B5A"];
@@ -293,18 +294,30 @@ function funcaoAusente(error: { code?: string; message?: string }) {
  * Grava o perfil e substitui a lista de trabalhos.
  * Se o endereço (slug) já for de outra pessoa, tenta com um número no fim.
  */
-export async function salvarPerfil(perfil: Omit<PerfilBanco, "slug"> & { slug?: string }, trabalhos: TrabalhoBanco[]) {
+export async function salvarPerfil(
+  perfil: Omit<PerfilBanco, "slug"> & { slug?: string },
+  trabalhos: TrabalhoBanco[],
+  opcoes: { aoTentarDeNovo?: () => void } = {},
+) {
   const sb = supabase();
   if (!sb) throw new Error("Banco não configurado");
+  const avisar = () => opcoes.aoTentarDeNovo?.();
 
   let slug = perfil.slug || criarSlug(perfil.nome);
   let dados: typeof perfil = perfil;
   for (let tentativa = 0; ; tentativa++) {
     // Atualiza se já existe; senão cria. (Sem upsert: o upsert pediria leitura das colunas de
-    // contato, que o banco só libera pela função contatos_perfis.)
-    const atualizado = await sb.from("perfis").update({ ...dados, slug }).eq("id", dados.id).select("id");
-    let error = atualizado.error;
-    if (!error && !atualizado.data?.length) error = (await sb.from("perfis").insert({ ...dados, slug })).error;
+    // contato, que o banco só libera pela função contatos_perfis.) Com login conferido, prazo e
+    // nova tentativa se a internet oscilar (ver lib/gravacao.ts).
+    const { error } = await comNovasTentativas(
+      sb,
+      async (sinal) => {
+        const atualizado = await sb.from("perfis").update({ ...dados, slug }).eq("id", dados.id).select("id").abortSignal(sinal);
+        if (atualizado.error || atualizado.data?.length) return atualizado;
+        return await sb.from("perfis").insert({ ...dados, slug }).abortSignal(sinal);
+      },
+      avisar,
+    );
     if (!error) break;
     // Banco sem a coluna do link público (SQL de 11/11 ainda não rodado): salva o resto.
     if ("link_publico" in dados && /link_publico/.test(error.message ?? "") && tentativa < 5) {
@@ -320,6 +333,8 @@ export async function salvarPerfil(perfil: Omit<PerfilBanco, "slug"> & { slug?: 
       dados = resto;
       continue;
     }
+    // O perfil já existe, mas a resposta da gravação anterior se perdeu no caminho: atualiza de novo.
+    if (error.code === "23505" && /perfis_pkey/.test(error.message ?? "") && tentativa < 5) continue;
     if (error.code === "23505" && error.message.includes("slug") && tentativa < 5) {
       slug = `${criarSlug(perfil.nome).slice(0, 45)}-${Math.floor(100 + Math.random() * 900)}`;
       continue;
@@ -346,7 +361,16 @@ export async function salvarPerfil(perfil: Omit<PerfilBanco, "slug"> & { slug?: 
 
   // Caminho principal: o banco troca a lista inteira numa transação só (tudo ou nada).
   // Ver supabase/migrations/20261111000000_salvar_trabalhos_excluir_conta.sql.
-  const rpc = await sb.rpc("salvar_trabalhos", { p_trabalhos: validos });
+  // Se a internet cair no meio, pode ser que o banco tenha gravado e só a resposta se perdeu:
+  // antes de tentar de novo, os trabalhos novos recebem o id que já ganharam, para não duplicar.
+  const rpc = await comNovasTentativas(
+    sb,
+    (sinal) => sb.rpc("salvar_trabalhos", { p_trabalhos: validos }).abortSignal(sinal),
+    async (motivo) => {
+      avisar();
+      if (motivo === "rede") await reaproveitarIds(sb, perfil.id, validos);
+    },
+  );
   // A função nova (SQL de 13/11, collab) devolve os ids na ordem: o editor guarda para a próxima
   // gravação atualizar os mesmos trabalhos e os convites de collab não se perderem.
   if (!rpc.error) return { slug, idsTrabalhos: Array.isArray(rpc.data) ? (rpc.data as string[]) : null };
@@ -372,6 +396,25 @@ export async function salvarPerfil(perfil: Omit<PerfilBanco, "slug"> & { slug?: 
 }
 
 /**
+ * Antes de repetir a gravação dos trabalhos: se a tentativa anterior chegou a gravar (e só a
+ * resposta se perdeu), os trabalhos novos já existem no banco. Dá a eles o id que ganharam
+ * (pelo título), para a nova tentativa atualizar em vez de criar outro igual.
+ */
+async function reaproveitarIds(sb: NonNullable<ReturnType<typeof supabase>>, perfilId: string, validos: { id?: string; titulo: string }[]) {
+  const { data, error } = await sb.from("trabalhos").select("id, titulo").eq("perfil_id", perfilId).abortSignal(sinalComPrazo());
+  if (error || !data) return;
+  const usados = new Set(validos.map((t) => t.id).filter(Boolean));
+  for (const t of validos) {
+    if (t.id) continue;
+    const ja = (data as { id: string; titulo: string }[]).find((x) => !usados.has(x.id) && x.titulo === t.titulo);
+    if (ja) {
+      t.id = ja.id;
+      usados.add(ja.id);
+    }
+  }
+}
+
+/**
  * Envia uma imagem para fotos/<id do usuário>/ e devolve o endereço público.
  * A foto é validada e reduzida no aparelho (ver lib/validarFoto.ts); `aoAvisar` recebe o aviso
  * quando ela foi reduzida ou convertida. Erros chegam como ErroFoto, com texto pronto.
@@ -380,6 +423,8 @@ export async function enviarFoto(userId: string, arquivo: File, aoAvisar?: (avis
   const sb = supabase();
   if (!sb) throw new Error("Banco não configurado");
   const { blob, aviso } = await prepararFoto(arquivo);
+  // Login vencido faria o envio sair "sem conta" e o banco recusar com erro de permissão.
+  await conferirLogin(sb);
   const caminho = `${userId}/${crypto.randomUUID()}.jpeg`;
   const { error } = await sb.storage.from("fotos").upload(caminho, blob, { contentType: "image/jpeg" });
   if (error) throw traduzirErro(error);
@@ -393,6 +438,7 @@ export async function enviarCurriculo(userId: string, arquivo: File) {
   if (!sb) throw new Error("Banco não configurado");
   if (arquivo.type !== "application/pdf") throw new Error("Formato não compatível: aqui só entra arquivo PDF.");
   if (arquivo.size > 3 * 1024 * 1024) throw new Error(`O PDF passou do tamanho máximo: tem ${mb(arquivo.size)} e o limite é 3 MB. Comprima o PDF e tente de novo.`);
+  await conferirLogin(sb);
   const caminho = `${userId}/${crypto.randomUUID()}.pdf`;
   const { error } = await sb.storage.from("curriculos").upload(caminho, arquivo, { contentType: "application/pdf" });
   if (error) throw traduzirErro(error);
@@ -508,6 +554,25 @@ export async function denunciar(alvoTipo: "perfil" | "oportunidade", alvo: strin
 }
 
 /** Mensagens de erro do Supabase em português, para mostrar ao usuário. */
+/** Nome da regra do banco → campo que a pessoa vê no editor (ver supabase/migrations). */
+const CAMPOS_COM_LIMITE: Record<string, string> = {
+  perfis_nome_check: "O nome (ficha Você)",
+  perfis_bio_check: "O resumo (ficha Você)",
+  perfis_titulo_check: "O título profissional (ficha Você)",
+  perfis_sobre_longo_check: "O \"Sobre mim\"",
+  perfis_conclusao_check: "A data de conclusão (ficha Formação)",
+  perfis_formacao_valida: "A ficha Formação",
+  perfis_listas_validas: "A lista de experiências, cursos ou idiomas",
+  trabalhos_titulo_check: "O título de um trabalho",
+  trabalhos_descricao_check: "A descrição de um trabalho",
+  trabalhos_cliente_check: "O cliente de um trabalho",
+  trabalhos_ano_check: "O ano de um trabalho",
+  trabalhos_link_check: "O link de um trabalho",
+  trabalhos_papel_check: "O \"o que você fez\" de um trabalho",
+  trabalhos_galeria_check: "A galeria de um trabalho",
+  trabalhos_coautores_validos: "A lista de colegas de um trabalho",
+};
+
 export function traduzirErro(e: { message?: string; code?: string } | null | undefined): Error {
   const msg = e?.message ?? "";
   if (/row-level security/i.test(msg)) return new Error("Sua conta não tem permissão para isso. Confira se entrou com o e-mail certo.");
@@ -538,7 +603,22 @@ export function traduzirErro(e: { message?: string; code?: string } | null | und
   // Falha do servidor de e-mail (SMTP) ao mandar o link: problema de configuração nosso, não da pessoa.
   if (/error sending .*email/i.test(msg))
     return new Error("Não conseguimos enviar o e-mail de acesso agora. O problema é do nosso lado; tente de novo em alguns minutos.");
-  if (/fetch|network/i.test(msg)) return new Error("Sem conexão com o servidor. Confira sua internet.");
+  // "Failed to fetch" (Chrome), "Load failed" (Safari/iPhone), "NetworkError" (Firefox), prazo estourado.
+  if (/fetch|network|load failed|abort|timeout|timed out/i.test(msg) || e?.code === "57014")
+    return new Error("Sem conexão com o servidor. Confira sua internet e tente de novo.");
+  if (/jwt/i.test(msg) || /^PGRST30\d$/.test(e?.code ?? ""))
+    return new Error("Sua sessão expirou. Entre de novo na sua conta e tente outra vez.");
+  if (e?.code === "42501" || /permission denied/i.test(msg))
+    return new Error("Sua conta não tem permissão para isso. Se a sessão expirou, entre de novo e tente outra vez.");
+  // Regra de tamanho do banco (texto comprido demais, listas grandes demais).
+  if (e?.code === "23514" || /violates check constraint/i.test(msg)) {
+    const campo = Object.entries(CAMPOS_COM_LIMITE).find(([k]) => msg.includes(k))?.[1];
+    return new Error(
+      campo
+        ? `${campo} passou do tamanho permitido. Encurte e tente de novo.`
+        : "Algum campo passou do tamanho permitido. Confira os textos mais longos e tente de novo."
+    );
+  }
   return new Error(msg || "Algo deu errado. Tente de novo.");
 }
 

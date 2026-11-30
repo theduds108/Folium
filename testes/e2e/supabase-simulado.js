@@ -21,7 +21,7 @@ const db = {
 const DEFAULTS = { contas: { plano: "gratis", plano_ate: null, plano_pedido: null, nome: "", empresa: "", whatsapp: "", cidade: "Bauru, SP", tour_visto_em: null } };
 const tokens = new Map(); // access -> userId
 const refresh = new Map();
-let failContas = 0; const falhar = {}; // quantas leituras de contas falham (simula rede ruim)
+let failContas = 0; const falhar = {}; const cair = {}; // quantas leituras de contas falham (simula rede ruim)
 function pubUser(u) { return { id: u.id, aud: "authenticated", role: "authenticated", email: u.email, user_metadata: u.user_metadata, app_metadata: { provider: "email" }, created_at: "2026-11-01T00:00:00Z", email_confirmed_at: "2026-11-01T00:00:00Z" }; }
 function session(u) {
   const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -44,9 +44,22 @@ const server = http.createServer((req, res) => {
     log.push(`${req.method} ${url.pathname}${url.search}`);
     if (req.method === "OPTIONS") return send(res, 204);
     const p = url.pathname;
+    const alvoCair = p.startsWith("/rest/v1/rpc/") ? "rpc:" + p.split("/").pop() : req.method + ":" + p.split("/").pop();
+    if (cair[alvoCair] > 0) { cair[alvoCair]--; return req.socket.destroy(); }
+    if (cair["504:" + alvoCair] > 0) { cair["504:" + alvoCair]--; return send(res, 504, { message: "upstream request timeout" }); }
+    if (cair["depois:" + alvoCair] > 0) { cair["depois:" + alvoCair]--; const fim = res.end.bind(res); res.end = () => req.socket.destroy(); res.writeHead = () => res; void fim; }
+    // Gravação no perfil com login que o servidor não reconhece mais (como o PostgREST: 401).
+    const portador = (req.headers.authorization || "").replace("Bearer ", "");
+    if (p === "/rest/v1/perfis" && ["PATCH", "POST"].includes(req.method) && portador && portador !== "teste" && !tokens.has(portador))
+      return send(res, 401, { code: "PGRST303", message: "JWT expired" });
     if (p === "/__log") return send(res, 200, log.splice(0));
     if (p === "/__state") return send(res, 200, { users, db, tokens: tokens.size });
     if (p === "/__fail") { falhar[url.searchParams.get("t")] = Number(url.searchParams.get("n")); return send(res, 200, {}); }
+    // Login vencido no servidor (o navegador ainda acha que vale): tudo=1 também invalida a renovação.
+    if (p === "/__expirar") { tokens.clear(); if (url.searchParams.get("tudo")) refresh.clear(); return send(res, 200, {}); }
+    // Internet caindo: "METODO:tabela" ou "rpc:funcao" derruba a conexão sem resposta; "depois:rpc:funcao" grava e derruba;
+    // "504:METODO:tabela" responde 504 (servidor demorou demais).
+    if (p === "/__cair") { cair[url.searchParams.get("t")] = Number(url.searchParams.get("n")); return send(res, 200, {}); }
     if (p === "/__failcontas") { failContas = Number(url.searchParams.get("n")); return send(res, 200, {}); }
     // ---------- auth ----------
     if (p === "/auth/v1/token") {
