@@ -16,7 +16,7 @@ node $AQUI/servidor-estatico.js /tmp/folium-e2e/banco 3100 >/dev/null 2>&1 &
 (cd /tmp/folium-e2e/demo && python3 -m http.server 3200 >/dev/null 2>&1 &)
 trap 'pkill -f servidor-estatico.js; pkill -f "http.server 3200"; pkill -f supabase-simulado.js' EXIT
 echo "3/3 testes"
-for t in $AQUI/[0-9]*.js; do
+for t in ${SO:-$AQUI/[0-9]*.js}; do
   pkill -f supabase-simulado.js || true
   node $AQUI/supabase-simulado.js >/dev/null 2>&1 &
   sleep 1
