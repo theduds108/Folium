@@ -794,7 +794,7 @@ const deLinhaMateria = (m: LinhaMateria): Materia => ({
  * Matérias publicadas. O banco decide o que cada conta enxerga: o Premium lê todas;
  * conta grátis só as marcadas como prévia (regras no Supabase).
  */
-export async function listarMaterias(): Promise<Materia[]> {
+export async function listarMaterias(limite = 12): Promise<Materia[]> {
   const sb = supabase();
   if (!sb) return [];
   const { data, error } = await sb
@@ -802,9 +802,18 @@ export async function listarMaterias(): Promise<Materia[]> {
     .select("*")
     .eq("publicada", true)
     .order("publicada_em", { ascending: false })
-    .limit(12);
+    .limit(limite);
   if (error) return [];
   return (data as LinhaMateria[]).map(deLinhaMateria);
+}
+
+/** Uma matéria pelo id. Vem vazia se não existe ou se a conta não tem acesso (regra no Supabase). */
+export async function lerMateria(id: string): Promise<Materia | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.from("jornal_materias").select("*").eq("id", id).eq("publicada", true).maybeSingle();
+  if (error || !data) return null;
+  return deLinhaMateria(data as LinhaMateria);
 }
 
 /* ---------- Jornal: painel da equipe ---------- */

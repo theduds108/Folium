@@ -54,7 +54,7 @@ async function entrar(page, usuario) {
   const al = await ctxA.newPage(); const e2 = []; al.on("pageerror", (e) => e2.push(e.message));
   await entrar(al, "ana");
   await al.goto(BASE + "/jornal/"); await al.waitForTimeout(2500);
-  ok("conta grátis lê a prévia", await al.getByText("Como montar um portfólio em uma tarde").isVisible());
+  ok("conta grátis lê a prévia", await al.getByRole("heading", { name: "Como montar um portfólio em uma tarde" }).isVisible());
   ok("com assinatura", await al.getByText("Por Giovana, Jornalismo").isVisible());
   ok("texto aberto", await al.getByText("Segundo parágrafo.").isVisible());
   ok("trava Premium continua", await al.getByText("Leia a edição inteira").isVisible());
