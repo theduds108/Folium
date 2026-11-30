@@ -19,13 +19,14 @@ import {
 } from "@/lib/negocios";
 import { atrasada, equipeOcorrencias, type HistoricoOcorrencia, type Ocorrencia } from "@/lib/seguranca";
 import { SegurancaEquipe } from "./SegurancaEquipe";
+import { MetricasEquipe } from "./MetricasEquipe";
 
 type Dados = {
   vagas: VagaEquipe[]; denuncias: DenunciaEquipe[]; feedbacks: FeedbackEquipe[]; contas: ContaEquipe[];
   /** null = SQL de segurança (12/11 à tarde) ainda não rodado. */
   ocorrencias: Ocorrencia[] | null; historico: HistoricoOcorrencia[];
 };
-type Aba = "seguranca" | "vagas" | "contratantes" | "denuncias" | "feedbacks" | "planos";
+type Aba = "metricas" | "seguranca" | "vagas" | "contratantes" | "denuncias" | "feedbacks" | "planos";
 
 const dia = (iso: string) => formatarData(iso.slice(0, 10));
 
@@ -98,6 +99,7 @@ export function PainelEquipe() {
   const segurancaUrgente = segurancaAbertas.some((o) => o.urgente || atrasada(o));
   const abaAtual: Aba = aba ?? "vagas";
   const ABAS: { id: Aba; rotulo: string; n?: number }[] = [
+    { id: "metricas", rotulo: "Métricas" },
     { id: "seguranca", rotulo: segurancaUrgente ? "Segurança ⚠" : "Segurança", n: segurancaAbertas.length },
     { id: "vagas", rotulo: "Vagas", n: pendentes.length },
     { id: "contratantes", rotulo: "Contratantes", n: emAnalise.length },
@@ -122,6 +124,8 @@ export function PainelEquipe() {
       <p className="visualmente-oculto" role="status" aria-live="polite">{aviso}</p>
       {aviso && <p className="aviso" role="status">{aviso}</p>}
       {!dados && !erro && <p className="suave">Carregando…</p>}
+
+      {dados && abaAtual === "metricas" && <MetricasEquipe />}
 
       {dados && abaAtual === "seguranca" && (
         <SegurancaEquipe ocorrencias={dados.ocorrencias} historico={dados.historico} contas={dados.contas} fazer={fazer} />
