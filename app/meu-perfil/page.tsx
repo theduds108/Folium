@@ -3,6 +3,8 @@
 import { ConvidarColega } from "@/components/ConvidarColega";
 import { CopiarLinkPublico } from "@/components/CopiarLinkPublico";
 import { EstatisticasPerfil } from "@/components/EstatisticasPerfil";
+import { VagasParaVoce } from "@/components/VagasParaVoce";
+import type { PerfilParaVagas } from "@/lib/compatibilidade";
 import { lembrarMeuPortfolio } from "@/lib/negocios";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -52,6 +54,8 @@ import { SalvoLottie } from "@/components/animacoes/SalvoLottie";
 import { CampoCoautores } from "@/components/CampoCoautores";
 import { ConvitesCollab } from "@/components/ConvitesCollab";
 import { ConvitePesquisa } from "@/components/ConvitePesquisa";
+import { MedidorCompletude } from "@/components/SeloCompleto";
+import { formacaoPreenchida, itensCompletude, resumoCompletude } from "@/lib/completude";
 
 const CHAVE = "folium-rascunho-perfil";
 /** Rascunho automático de quem está logado: guarda o que ainda não foi salvo no banco. */
@@ -187,22 +191,23 @@ function fichasFeitas(r: Rascunho): Record<Passo, boolean> {
 
 const preenchido = (s: string) => s.trim().length > 0;
 
-/** Itens que contam para o "perfil completo", com a dica do que falta. */
+/** Itens do selo "Portfólio completo" (mesma regra do perfil público, em lib/completude.ts). */
 function checklist(r: Rascunho) {
-  return [
-    { ok: preenchido(r.foto), dica: "Coloque uma foto de perfil" },
-    { ok: preenchido(r.titulo), dica: "Escreva seu título profissional" },
-    { ok: r.bio.trim().length >= 40, dica: "Escreva um resumo de pelo menos duas frases" },
-    { ok: r.sobre.trim().length >= 120, dica: "Conte mais sobre você em \"Sobre mim\"" },
-    { ok: r.servicos.length > 0, dica: "Escolha os serviços que você oferece" },
-    { ok: r.habilidades.split(",").filter((h) => h.trim()).length >= 3, dica: "Liste pelo menos 3 habilidades" },
-    { ok: r.trabalhos.filter((t) => preenchido(t.titulo)).length >= 2, dica: "Mostre pelo menos 2 trabalhos" },
-    { ok: r.trabalhos.some((t) => preenchido(t.imagem)), dica: "Coloque imagem nos trabalhos" },
-    { ok: r.experiencias.some((e) => preenchido(e.cargo)), dica: "Adicione uma experiência (estágio, freela, empresa júnior, extensão)" },
-    { ok: r.certificados.some((c) => preenchido(c.nome)) || r.idiomas.some((i) => preenchido(i.idioma)), dica: "Adicione um curso ou idioma" },
-    { ok: preenchido(r.whatsapp) || preenchido(r.emailContato), dica: "Coloque um contato" },
-    { ok: Object.values(r.links).some((l) => l && preenchido(l)), dica: "Coloque um link (Instagram, Behance, LinkedIn…)" },
-  ];
+  return itensCompletude({
+    foto: r.foto,
+    titulo: r.titulo,
+    bio: r.bio,
+    sobre: r.sobre,
+    formacao: formacaoPreenchida(r.formacao),
+    servicos: r.servicos,
+    habilidades: r.habilidades.split(","),
+    trabalhos: r.trabalhos,
+    experiencias: r.experiencias,
+    certificados: r.certificados,
+    idiomas: r.idiomas,
+    contato: preenchido(r.whatsapp) || preenchido(r.emailContato),
+    links: r.links as Record<string, string | undefined>,
+  });
 }
 
 function paraAluno(r: Rascunho): Aluno {
@@ -222,6 +227,17 @@ function paraAluno(r: Rascunho): Aluno {
     email: r.emailContato,
     foto: r.foto || undefined,
     trabalhos: r.trabalhos.map((t, i) => ({ ...t, imagem: t.imagem || undefined, cor: CORES[i % CORES.length]! })),
+  };
+}
+
+/** O que a recomendação de vagas usa do rascunho (o que está na tela, mesmo antes de salvar). */
+function paraVagas(r: Rascunho): PerfilParaVagas {
+  return {
+    curso: r.curso,
+    servicos: r.servicos,
+    habilidades: r.habilidades.split(",").map((h) => h.trim()).filter(Boolean),
+    tiposVaga: r.tiposVaga,
+    cidade: r.cidade,
   };
 }
 
@@ -661,9 +677,7 @@ function Editor(props: PropsEditor) {
   const essenciaisProntas = PASSOS.filter((p) => p.essencial).every((p) => feitas[p.id]);
 
   const itens = checklist(r);
-  const feitos = itens.filter((i) => i.ok).length;
-  const porcento = Math.round((feitos / itens.length) * 100);
-  const faltam = itens.filter((i) => !i.ok).slice(0, 3);
+  const { feitos, total, porcento, completo } = resumoCompletude(itens);
 
   return (
     <div className="container editor">
@@ -1282,28 +1296,14 @@ function Editor(props: PropsEditor) {
       </form>
 
       <aside className="editor-previa">
-        <div className="cartao medidor">
-          <div className="medidor-topo">
-            <strong>Portfólio {porcento}% completo</strong>
-            <span className="suave">{feitos}/{itens.length}</span>
-          </div>
-          <div className="medidor-barra" role="progressbar" aria-valuenow={porcento} aria-valuemin={0} aria-valuemax={100} aria-label="Portfólio completo">
-            <span style={{ width: `${porcento}%` }} />
-          </div>
-          {faltam.length > 0 ? (
-            <ul className="medidor-dicas">
-              {faltam.map((f) => <li key={f.dica}>{f.dica}</li>)}
-            </ul>
-          ) : (
-            <p className="salvo" style={{ margin: "10px 0 0" }}>Tudo preenchido. Seu portfólio está pronto para brilhar.</p>
-          )}
-        </div>
+        <MedidorCompletude itens={itens} feitos={feitos} total={total} porcento={porcento} completo={completo} aoIr={irPara} />
         {real && <EstatisticasPerfil />}
         {real && <ConvitePesquisa />}
+        <VagasParaVoce perfil={paraVagas(r)} />
         <ConvidarColega />
         <p className="suave" style={{ fontWeight: 600, margin: "20px 0 8px" }}>Prévia do seu cartão</p>
         <div style={{ maxWidth: 360, pointerEvents: "none" }}>
-          <CartaoAluno aluno={paraAluno(r)} semLink />
+          <CartaoAluno aluno={paraAluno(r)} semLink selo={completo} />
         </div>
       </aside>
     </div>

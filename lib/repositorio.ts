@@ -3,6 +3,7 @@
 
 import type { Aluno, Certificado, Coautor, Experiencia, Formacao, Idioma, Links, Trabalho } from "./data";
 import type { Oportunidade } from "./conteudo";
+import type { PerfilParaVagas } from "./compatibilidade";
 import { supabase } from "./supabase";
 import { mb, prepararFoto } from "./validarFoto";
 
@@ -256,6 +257,19 @@ export async function meuPerfil(userId: string) {
   if (!data) return null;
   const [completo] = await comContatos([data as unknown as PerfilComTrabalhos]);
   return completo!;
+}
+
+/**
+ * Só os campos do próprio perfil que servem para recomendar vagas (curso, serviços, habilidades,
+ * tipos de vaga e cidade). Nada de contato: a conta de compatibilidade roda no navegador.
+ */
+export async function meuPerfilParaVagas(userId: string): Promise<PerfilParaVagas | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.from("perfis").select("curso, servicos, habilidades, tipos_vaga, cidade").eq("id", userId).maybeSingle();
+  if (error || !data) return null;
+  const p = data as { curso?: string | null; servicos?: string[] | null; habilidades?: string[] | null; tipos_vaga?: string[] | null; cidade?: string | null };
+  return { curso: p.curso ?? "", servicos: p.servicos ?? [], habilidades: p.habilidades ?? [], tiposVaga: p.tipos_vaga ?? [], cidade: p.cidade ?? "" };
 }
 
 /** Transforma o nome em endereço: "Eduarda Corrêa" vira "eduarda-correa". */

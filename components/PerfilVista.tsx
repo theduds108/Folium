@@ -5,6 +5,8 @@ import { FotoEnquadrada } from "@/components/FotoEnquadrada";
 import { LinkSeguro } from "@/lib/arquivos";
 import { GaleriaObra } from "@/components/GaleriaObra";
 import { SeloVerificado } from "@/components/Logo";
+import { SeloCompleto } from "@/components/SeloCompleto";
+import { portfolioCompleto } from "@/lib/completude";
 import { SalvarTalento } from "./SalvarTalento";
 import { CopiarLink } from "@/components/CopiarLink";
 import { DenunciarPerfil } from "@/components/seguranca/DenunciarAntes";
@@ -111,7 +113,10 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes, voltar = false }: {
             <div className="perfil-bio-bloco">
               <p className="titulo-ola" aria-hidden="true">Olá</p>
               <p className="perfil-bio">{aluno.bio}</p>
-              <SeloVerificado />
+              <span className="perfil-selos">
+                <SeloVerificado />
+                {aluno.real && portfolioCompleto(aluno) && <SeloCompleto />}
+              </span>
             </div>
           </div>
         </header>
