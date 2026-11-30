@@ -2931,6 +2931,12 @@ html { scroll-padding-top: 84px; }
 .jornal-equipe .linha-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .jornal-equipe .jornal-miniatura { max-width: 220px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
 .jornal-equipe .acoes-linha { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.jornal-materia details summary:focus-visible, .jornal-anteriores a:focus-visible { outline: 3px solid var(--cobre-texto); outline-offset: 3px; border-radius: 4px; }
+.jornal-anteriores { border-top: 4px double var(--verde-musgo); padding-top: 18px; margin-top: 24px; }
+.jornal-anteriores ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.jornal-anteriores a { display: inline-flex; align-items: center; min-height: 44px; }
+.jornal-pagina-materia h1 { font-size: var(--t-tit-m); margin: 6px 0 8px; }
+.jornal-pagina-materia article p { max-width: 68ch; line-height: 1.65; }
 .jornal-dobra { display: grid; gap: 18px; }
 .jornal-indice { margin: 0; padding: 0; list-style: none; counter-reset: indice; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .jornal-indice li { counter-increment: indice; display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 10px; background: var(--papel-claro); }

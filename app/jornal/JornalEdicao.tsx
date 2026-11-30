@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { TravaPremium } from "@/components/Area";
-import { ImgSegura } from "@/lib/arquivos";
 import { FotoEnquadrada } from "@/components/FotoEnquadrada";
 import { ALUNOS_VITRINE, iniciais, linkPerfil, unsplash, type Aluno } from "@/lib/data";
 import { OPORTUNIDADES, type Oportunidade } from "@/lib/conteudo";
 import { MOSTRAR_EXEMPLOS } from "@/lib/config";
 import { useConta, type TipoConta } from "@/lib/conta";
-import { MATERIAS_EXEMPLO, edicaoAtual } from "@/lib/jornal";
+import { MATERIAS_EXEMPLO, edicaoAtual, edicaoNumero, numeroDaMateria } from "@/lib/jornal";
+import { Materias } from "./Materias";
 import { SERVICOS_PRECO, brl } from "@/lib/precos";
 import { etapaCurso } from "@/lib/formato";
 import { listarAlunosReais, listarDestaques, listarMaterias, listarOportunidadesReais, type Destaques, type Materia } from "@/lib/repositorio";
@@ -59,9 +59,18 @@ export function JornalEdicao() {
   const logada = !!conta;
   useEffect(() => {
     if (!logada) return;
-    listarMaterias().then(setMaterias);
+    listarMaterias(100).then(setMaterias);
     listarDestaques(edicao.semana).then(setDestaques);
   }, [logada, edicao.semana]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("folium-jornal-visto", String(edicao.numero));
+      window.dispatchEvent(new Event("folium-jornal-visto"));
+    } catch {
+      /* navegador sem armazenamento: o selo só aparece de novo na próxima visita */
+    }
+  }, [edicao.numero]);
 
   const disponiveis = alunos.filter((a) => a.disponivel);
   // A equipe escolhe o destaque da semana; sem escolha, o site revezia entre quem está disponível.
@@ -79,7 +88,13 @@ export function JornalEdicao() {
 
   const comExemplos = MOSTRAR_EXEMPLOS || !bancoLigado;
   const doTipo = (l: Materia[]) => l.filter((m) => m.publico === "todos" || m.publico === tipo);
-  const daEdicao = doTipo(materias.length ? materias : MATERIAS_EXEMPLO);
+  const visiveis = doTipo(materias.length ? materias : MATERIAS_EXEMPLO);
+  // A edição traz as matérias da semana; se a equipe ainda não publicou nenhuma, as mais recentes.
+  const daSemana = visiveis.filter((m) => numeroDaMateria(m.publicadaEm) === edicao.numero);
+  const daEdicao = daSemana.length ? daSemana : visiveis.slice(0, 6);
+  const anteriores = [...new Set(materias.filter((m) => m.publico === "todos" || m.publico === tipo).map((m) => numeroDaMateria(m.publicadaEm)))]
+    .filter((n) => n < edicao.numero)
+    .sort((a, b) => b - a);
   // Prévia do plano grátis: só matérias liberadas pela equipe (ou 1 de exemplo, enquanto não há matérias de verdade).
   const daPrevia = doTipo(materias.length ? materias : comExemplos ? MATERIAS_EXEMPLO.slice(0, 1) : []).filter((m) => m.previa !== false);
 
@@ -195,6 +210,17 @@ export function JornalEdicao() {
           <Materias lista={daEdicao} />
         </div>
       )}
+
+      {anteriores.length > 0 && (
+        <nav className="jornal-anteriores" aria-labelledby="j-anteriores">
+          <h2 id="j-anteriores" className="jornal-secao-titulo">Edições anteriores</h2>
+          <ul>
+            {anteriores.map((n) => (
+              <li key={n}><Link href={`/jornal/?edicao=${n}`}>Edição nº {n} · semana de {edicaoNumero(n).data}</Link></li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </div>
   );
 }
@@ -213,7 +239,7 @@ function MancheteTalento({ aluno, rotulo, compacta = false }: { aluno: Aluno; ro
       </div>
       <div className="jornal-manchete-texto">
         <span className="jornal-chapeu">{rotulo}</span>
-        <h2>{aluno.nome}</h2>
+        {compacta ? <h3>{aluno.nome}</h3> : <h2>{aluno.nome}</h2>}
         <p className="jornal-linha-fina">{aluno.titulo || aluno.servicos.slice(0, 2).join(" e ")} · {aluno.curso}, {etapaCurso(aluno)}</p>
         {!compacta && <p>{aluno.bio}</p>}
         {obra && !compacta && <p className="suave">Em destaque: <em>{obra.titulo}</em>{obra.cliente ? `, para ${obra.cliente}` : ""}.</p>}
@@ -255,28 +281,6 @@ function Termometro({ titulo, itens, nota, link = "Abrir a calculadora" }: { tit
         ))}
       </ul>
       <p className="ajuda">{nota} <Link href="/guia/#precos">{link}</Link></p>
-    </section>
-  );
-}
-
-function Materias({ lista, semTitulo = false, aberta = false }: { lista: Materia[]; semTitulo?: boolean; aberta?: boolean }) {
-  if (!lista.length) return null;
-  return (
-    <section className="jornal-materias" aria-labelledby={semTitulo ? undefined : "j-materias"} aria-label={semTitulo ? "Matérias" : undefined}>
-      {!semTitulo && <h2 id="j-materias" className="jornal-secao-titulo">Matérias</h2>}
-      {lista.map((m) => (
-        <article key={m.id} className="jornal-materia">
-          {m.imagem && <ImgSegura className="jornal-materia-imagem" src={m.imagem} alt={m.imagemAlt ?? ""} width={900} height={500} loading="lazy" />}
-          <span className="jornal-chapeu">{m.editoria}</span>
-          <h3>{m.titulo}</h3>
-          <p className="jornal-linha-fina">{m.linhaFina}</p>
-          <p className="jornal-assinatura">Por {m.autor}{m.autorCurso ? `, ${m.autorCurso}` : ""}</p>
-          <details open={aberta}>
-            <summary>Ler a matéria</summary>
-            {m.texto.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}
-          </details>
-        </article>
-      ))}
     </section>
   );
 }

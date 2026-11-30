@@ -36,3 +36,4 @@ Cada linha sai como `PASS` ou `FAIL`. As capturas de tela ficam em `testes/e2e/c
 | 16-pesquisa-satisfacao | pesquisa de satisfação: convite no editor e no painel ("Agora não"), aluna e contratante respondem, autorização do depoimento (travada sem comentário), equipe vê resumo e publica, depoimento na página inicial só com autorização e some quando a autora retira |
 | 15-vagas-compativeis | cartão "Vagas para você" no painel, nota e motivos transparentes, atualiza ao preencher, mural ordenado por compatibilidade na mesma aba, contratante não vê |
 | 17-jornal-editor | equipe escreve e publica matéria com autoria e prévia grátis, escolhe o talento da semana; conta grátis lê a prévia |
+| 18-jornal-edicoes | edições anteriores, página própria da matéria, selo "Nova" no menu e axe (WCAG AA) no Jornal |

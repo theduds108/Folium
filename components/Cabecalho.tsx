@@ -6,6 +6,7 @@ import { MarcaFolium } from "./Marca";
 import { InstalarApp } from "./InstalarApp";
 import { MenuPrincipal, type GrupoMenu } from "./MenuPrincipal";
 import { useConta, type TipoConta } from "@/lib/conta";
+import { useJornalNovo } from "@/lib/jornalNovo";
 import { useConvitesCollabPendentes, useEquipe, useVagasNovas } from "@/lib/negocios";
 
 const ICONE = {
@@ -158,6 +159,7 @@ export function Cabecalho() {
   const vagasNovas = useVagasNovas();
   const convites = useConvitesCollabPendentes();
   const equipe = useEquipe();
+  const jornalNovo = useJornalNovo(logado);
   const grupos: GrupoMenu[] = equipe
     ? [...nav.menu, { titulo: "Equipe Fólium", itens: [{ href: "/equipe", rotulo: "Painel da equipe", dica: "Vagas, denúncias, feedbacks e planos" }] }]
     : nav.menu;
@@ -166,6 +168,8 @@ export function Cabecalho() {
   const selo = (href: string) =>
     href === "/oportunidades" && vagasNovas > 0 ? (
       <span className="selo-novas" aria-label={`${vagasNovas} ${vagasNovas === 1 ? "vaga nova" : "vagas novas"}`}>{vagasNovas > 9 ? "9+" : vagasNovas}</span>
+    ) : href === "/jornal" && jornalNovo ? (
+      <span className="selo-novas" aria-label="Nova edição do Jornal">Nova</span>
     ) : href === "/meu-perfil" && convites > 0 ? (
       <span className="selo-novas" aria-label={`${convites} ${convites === 1 ? "convite de collab" : "convites de collab"}`}>{convites > 9 ? "9+" : convites}</span>
     ) : null;
