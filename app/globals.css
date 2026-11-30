@@ -4072,3 +4072,25 @@ html { scroll-padding-top: 84px; }
 .nv-novo { border-color: var(--cobre-botao); }
 .nv-meta { display: flex; align-items: center; gap: 10px; font-size: var(--t-pequeno); color: var(--texto-suave); }
 .nv-selo { background: var(--cobre-botao); color: #fff; border-radius: 999px; padding: 1px 9px; font-weight: var(--peso-forte); }
+
+/* Empresas parceiras (página inicial, /parcerias e painel da equipe): logos em fichas de papel,
+   depoimentos reaproveitam as polaroides de "Quem já usou". */
+.parceiras-logos { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.parceira-logo { display: flex; align-items: center; justify-content: center; min-height: 96px; padding: 14px 16px; background: #fffdf8; border: 1px solid var(--linha); border-radius: 6px; box-shadow: 0 1px 2px rgba(47, 62, 42, 0.06); }
+.parceira-logo img { display: block; width: auto; height: auto; max-width: 100%; max-height: 64px; object-fit: contain; }
+.parceira-logo .img-carregando { width: 120px; height: 48px; }
+.parceira-nome { font-family: var(--fonte-titulo), sans-serif; font-size: var(--t-medio); line-height: 1.1; color: var(--verde-musgo); text-align: center; overflow-wrap: anywhere; }
+.parceiras-depoimentos { margin-top: 24px; }
+.parceiras-depoimentos figcaption strong { color: var(--castanho-cafe); }
+.parceiras-nota { font-size: var(--t-pequeno); margin: 12px 0 0; }
+.parceira-logo-previa { max-width: 220px; }
+.parceira-item-corpo { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; align-items: start; }
+.parceira-item-corpo h2 { margin: 0 0 6px; }
+.parceira-item-corpo blockquote footer { font-style: normal; margin-top: 6px; font-size: var(--t-pequeno); }
+.parceira-autorizacao { border: 1px solid var(--linha); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px; }
+.parceira-autorizacao legend { padding: 0 6px; font-weight: var(--peso-forte); }
+@media (max-width: 560px) {
+  .parceiras-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .parceira-item-corpo { grid-template-columns: minmax(0, 1fr); }
+  .parceira-item-corpo .parceira-logo { max-width: 200px; }
+}

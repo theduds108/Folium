@@ -191,6 +191,9 @@ const server = http.createServer((req, res) => {
           return { texto: x.comentario, autor };
         }));
       }
+      if (fn === "parceiras_publicas") {
+        return send(res, 200, (db.empresas_parceiras || []).filter((x) => x.autorizado).sort((a, b) => a.ordem - b.ordem).map((x) => ({ nome: x.nome, logo_url: x.logo_url, depoimento: x.depoimento, depoimento_autor: x.depoimento_autor })));
+      }
       if (fn === "eh_equipe") { const me = who(req); return send(res, 200, !!me && (db.equipe || []).some((e) => e.id === me.id)); }
       if (fn === "equipe_contas") {
         const me = who(req); if (!me || !(db.equipe || []).some((e) => e.id === me.id)) return send(res, 400, { code: "42501", message: "Só para a equipe" });
@@ -238,6 +241,13 @@ const server = http.createServer((req, res) => {
           Object.assign(b, { autor_id: me.id, alvo_id: me.id === c.perfil_id ? c.contratante_id : c.perfil_id, autor_lado: me.id === c.perfil_id ? "aluno" : "contratante", urgente: b.tipo === "ajuda", status: "aberta", criada_em: new Date().toISOString(), prazo_em: new Date(Date.now() + (b.tipo === "ajuda" ? 1 : 7) * 86400000).toISOString(), resumo_defesa: "", defesa: "", defesa_em: null, decisao: null, decisao_texto: "", sigilo: true });
           if (b.tipo === "ajuda" && b.pausou_combinado && c.status === "aceito") c.status = "pausado";
         }
+      }
+      if ((req.method === "POST" || req.method === "PATCH") && t === "empresas_parceiras") {
+        // Só a equipe escreve; o gatilho do banco preenche a data da autorização.
+        const me = who(req);
+        if (!me || !(db.equipe || []).some((e) => e.id === me.id)) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+        if (req.method === "POST") { const b = Array.isArray(body) ? body[0] : body; b.autorizado_em = b.autorizado ? new Date().toISOString() : null; b.criado_em = new Date().toISOString(); b.ordem = b.ordem ?? 0; }
+        else if (body.autorizado === false) body.autorizado_em = null;
       }
       if (req.method === "POST" && t === "pesquisas_satisfacao") {
         // Como o gatilho preparar_pesquisa_satisfacao: tipo vem da conta, nada nasce publicado, 1 a cada 30 dias.
