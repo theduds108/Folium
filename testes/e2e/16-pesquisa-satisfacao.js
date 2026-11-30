@@ -90,10 +90,11 @@ async function entrar(page, usuario) {
   await entrar(eq, "gi");
   await eq.goto(BASE + "/equipe/"); await eq.waitForTimeout(2000);
   await eq.getByRole("tab", { name: "Pesquisa de satisfação" }).click(); await eq.waitForTimeout(1200);
-  const resumo = await eq.locator(".metricas-totais").innerText();
-  ok("resumo: 2 respostas", /Respostas\s*2/.test(resumo), resumo.replace(/\n/g, " / "));
+  const resumo = await eq.locator(".pesquisa-numeros").innerText();
+  ok("resumo: 2 respostas", /Respostas\s*2/i.test(resumo), resumo.replace(/\n/g, " / "));
   ok("resumo: média 4,0", /4,0/.test(resumo));
   ok("resumo: NPS 0 (1 promotor, 1 detrator)", /NPS\)\s*0/.test(resumo));
+  await eq.getByRole("button", { name: "Excluir" }).first().waitFor();
   ok("comentário não autorizado sem botão de publicar", (await eq.getByRole("button", { name: "Publicar na página inicial" }).count()) === 1);
   ok("painel da equipe sem rolagem lateral", await semRolagem(eq));
   await eq.screenshot({ path: "testes/e2e/capturas/pesquisa-equipe-390.png", fullPage: true });
