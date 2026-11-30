@@ -3832,3 +3832,61 @@ html { scroll-padding-top: 84px; }
 .metrica-semana { font-size: 0.7rem; color: var(--texto-suave); white-space: nowrap; }
 @media (max-width: 560px) { .metrica-semana { writing-mode: vertical-rl; transform: rotate(180deg); } }
 @media print { .aba-equipe, .abas-equipe, .metricas-periodo { display: none; } }
+
+/* ===========================================================
+   Parcerias (/parcerias): página para faculdades e instituições.
+   Reaproveita a base da página Sobre (.sb-*) e acrescenta o resumo
+   de uma tela, os números e o pedido.
+   =========================================================== */
+.pc-abertura { padding: 8px 0 48px; }
+.pc-titulo { max-width: 14em; }
+.pc-anotacao { margin: 4px 0 0 clamp(0px, 10vw, 160px); color: var(--cobre-texto); font-size: 1.6rem; }
+.pc .sb-lead { max-width: 40em; }
+.pc-ganhos { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.pc-ganhos li { background: var(--papel-claro); border: 1px solid var(--linha); border-top: 4px solid var(--verde-folio); border-radius: var(--raio); padding: 20px 22px 22px; display: grid; gap: 8px; align-content: start; box-shadow: var(--sombra); }
+.pc-ganho-num { color: var(--cobre-texto); }
+.pc-ganhos h2 { text-transform: none; font-size: clamp(1.1rem, 1.8vw, 1.3rem); line-height: 1.2; letter-spacing: -0.005em; margin: 0; }
+.pc-ganhos p { margin: 0; line-height: 1.55; color: var(--texto-suave); font-size: var(--t-sec); }
+
+.pc-dados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-top: 28px; align-items: start; }
+.pc-pesquisa, .pc-numeros { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.pc-pesquisa li { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--linha); }
+.pc-pesquisa strong { font-family: var(--fonte-titulo), sans-serif; font-weight: var(--peso-normal); font-size: 1.3rem; color: var(--verde-musgo); white-space: nowrap; }
+.pc-pesquisa span { line-height: 1.5; color: var(--texto-suave); }
+.pc-vivo { background: var(--verde-musgo); color: #f6f0e4; border-radius: var(--raio); padding: 24px 24px 20px; }
+.pc-vivo .sb-quem { color: #e2a77f; }
+.pc-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; margin-top: 8px; }
+.pc-numeros li { display: grid; gap: 2px; }
+.pc-numeros strong { font-family: var(--fonte-titulo), sans-serif; font-weight: var(--peso-normal); font-size: clamp(1.8rem, 3.6vw, 2.4rem); line-height: 1; color: #fff; }
+.pc-numeros span { font-size: var(--t-sec); color: #d9d2bf; line-height: 1.35; }
+.pc-numero-esqueleto strong { width: 2.2em; border-radius: 6px; background: rgba(246, 240, 228, 0.14); }
+.pc-nota { margin: 14px 0 0; font-size: var(--t-pequeno); line-height: 1.5; color: var(--texto-suave); }
+.pc-vivo .pc-nota { color: #c9c1ad; }
+.pc-nota-larga { max-width: 48em; margin-top: 20px; }
+
+.pc-passos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+
+.pc-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; line-height: 1.5; }
+.pc-lista li { position: relative; padding-left: 26px; color: var(--texto-suave); }
+.pc-lista li::before { position: absolute; left: 0; top: 0; font-weight: var(--peso-forte); }
+.pc-lista-sim li::before { content: "✓"; color: var(--verde-folio-escuro); }
+.pc-lista-nao li::before { content: "✕"; color: var(--cobre-texto); }
+
+.pc-pedidos { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; counter-reset: pedido; }
+.pc-pedidos li { counter-increment: pedido; display: grid; gap: 6px; padding: 20px 22px 20px 64px; position: relative; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--papel-claro); }
+.pc-pedidos li::before { content: counter(pedido); position: absolute; left: 20px; top: 14px; font-family: var(--fonte-mao), cursive; font-size: 2rem; line-height: 1; color: var(--cobre-texto); }
+.pc-pedidos strong { font-size: var(--t-medio); color: var(--verde-musgo); }
+.pc-pedidos span { color: var(--texto-suave); line-height: 1.55; font-size: var(--t-sec); }
+.pc-proposta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 24px 0 0; padding: 16px 20px; border: 2px dashed var(--marrom-cobre); border-radius: var(--raio); font-weight: var(--peso-medio); color: var(--verde-musgo); line-height: 1.5; }
+.pc-carimbo { font-family: var(--fonte-titulo), sans-serif; font-size: var(--t-micro); letter-spacing: var(--letras-rotulo); text-transform: uppercase; color: var(--cobre-texto); border: 2px solid var(--cobre-texto); border-radius: 4px; padding: 3px 8px; transform: rotate(-3deg); }
+.pc-pedido { scroll-margin-top: 90px; }
+
+@media (max-width: 860px) {
+  .pc-ganhos, .pc-dados, .pc-pedidos { grid-template-columns: 1fr; }
+  .pc-passos { grid-template-columns: 1fr; gap: 24px; }
+  .pc-dados { gap: 28px; }
+}
+@media print {
+  .pc .sb-acoes, .pc-numero-esqueleto { display: none; }
+  .pc-ganhos li, .pc-vivo { box-shadow: none; }
+}
