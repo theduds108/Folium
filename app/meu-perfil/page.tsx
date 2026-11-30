@@ -51,6 +51,7 @@ import { mesmoTexto, type DadosCurriculo } from "@/lib/curriculo";
 import { SalvoLottie } from "@/components/animacoes/SalvoLottie";
 import { CampoCoautores } from "@/components/CampoCoautores";
 import { ConvitesCollab } from "@/components/ConvitesCollab";
+import { ConvitePesquisa } from "@/components/ConvitePesquisa";
 
 const CHAVE = "folium-rascunho-perfil";
 /** Rascunho automático de quem está logado: guarda o que ainda não foi salvo no banco. */
@@ -1298,6 +1299,7 @@ function Editor(props: PropsEditor) {
           )}
         </div>
         {real && <EstatisticasPerfil />}
+        {real && <ConvitePesquisa />}
         <ConvidarColega />
         <p className="suave" style={{ fontWeight: 600, margin: "20px 0 8px" }}>Prévia do seu cartão</p>
         <div style={{ maxWidth: 360, pointerEvents: "none" }}>

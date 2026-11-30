@@ -32,3 +32,4 @@ Cada linha sai como `PASS` ou `FAIL`. As capturas de tela ficam em `testes/e2e/c
 | 13-vitrine-aberta | vitrine aberta do pitch: talentos e portfólios sem login, sem contatos |
 | 14-link-curto-pdf | link curto /p/endereço (com e sem link público, endereço antigo), PDF com marca, link curto, QR code e nome do arquivo, sem contatos |
 | 10-seguranca-pessoas | aceite do código de conduta, botão Preciso de ajuda (telefones, pausa, faculdade, contratante não vê), denúncia do contratante, pedido de defesa, decisão e suspensão pela equipe, avaliação por critérios às cegas e resposta |
+| 15-pesquisa-satisfacao | pesquisa de satisfação: convite no editor e no painel ("Agora não"), aluna e contratante respondem, autorização do depoimento (travada sem comentário), equipe vê resumo e publica, depoimento na página inicial só com autorização e some quando a autora retira |

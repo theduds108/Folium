@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { metadadosPagina } from "@/lib/site";
 import { CabecalhoArquivo } from "@/components/CabecalhoArquivo";
 import { SoComConta } from "@/components/SoComConta";
-import { FormFeedback } from "./FormFeedback";
+import { CentralFeedback } from "./CentralFeedback";
 
 export const metadata: Metadata = metadadosPagina({ titulo: "Feedback", caminho: "/feedback/", indexar: false });
 
@@ -16,9 +16,9 @@ export default function Feedback() {
         <CabecalhoArquivo
           rotulo="Fale com a equipe"
           titulo="Feedback"
-          descricao="O Fólium está começando e cada sugestão conta. Conte o que ajudaria, o que deu errado ou o que você gostou. Só a equipe lê."
+          descricao="O Fólium está começando e cada sugestão conta. Mande uma mensagem ou responda a pesquisa rápida de satisfação. A equipe lê tudo, e nada vira público sem a sua autorização."
         />
-        <FormFeedback />
+        <CentralFeedback />
       </div>
     </SoComConta>
   );
