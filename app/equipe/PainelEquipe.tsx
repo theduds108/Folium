@@ -21,13 +21,14 @@ import { atrasada, equipeOcorrencias, type HistoricoOcorrencia, type Ocorrencia 
 import { SegurancaEquipe } from "./SegurancaEquipe";
 import { MetricasEquipe } from "./MetricasEquipe";
 import { PesquisaEquipe } from "./PesquisaEquipe";
+import { JornalEquipe } from "./JornalEquipe";
 
 type Dados = {
   vagas: VagaEquipe[]; denuncias: DenunciaEquipe[]; feedbacks: FeedbackEquipe[]; contas: ContaEquipe[];
   /** null = SQL de segurança (12/11 à tarde) ainda não rodado. */
   ocorrencias: Ocorrencia[] | null; historico: HistoricoOcorrencia[];
 };
-type Aba = "metricas" | "seguranca" | "vagas" | "contratantes" | "denuncias" | "feedbacks" | "pesquisa" | "planos";
+type Aba = "metricas" | "seguranca" | "vagas" | "contratantes" | "denuncias" | "feedbacks" | "pesquisa" | "jornal" | "planos";
 
 const dia = (iso: string) => formatarData(iso.slice(0, 10));
 
@@ -107,6 +108,7 @@ export function PainelEquipe() {
     { id: "denuncias", rotulo: "Perfis e vagas denunciados", n: abertas.length },
     { id: "feedbacks", rotulo: "Feedbacks" },
     { id: "pesquisa", rotulo: "Pesquisa de satisfação" },
+    { id: "jornal", rotulo: "Jornal" },
     { id: "planos", rotulo: "Planos", n: pedidos.length },
   ];
 
@@ -130,6 +132,8 @@ export function PainelEquipe() {
       {dados && abaAtual === "metricas" && <MetricasEquipe />}
 
       {dados && abaAtual === "pesquisa" && <PesquisaEquipe />}
+
+      {dados && abaAtual === "jornal" && <JornalEquipe />}
 
       {dados && abaAtual === "seguranca" && (
         <SegurancaEquipe ocorrencias={dados.ocorrencias} historico={dados.historico} contas={dados.contas} fazer={fazer} />

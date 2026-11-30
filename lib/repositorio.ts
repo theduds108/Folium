@@ -757,11 +757,43 @@ export type Materia = {
   linhaFina: string;
   texto: string;
   autor: string;
+  /** Curso de quem assina, ex.: "Jornalismo". Vazio para a redação. */
+  autorCurso?: string;
   imagem?: string;
+  /** Descrição da imagem para leitores de tela. */
+  imagemAlt?: string;
+  /** Matéria aberta inteira para contas do plano grátis. */
+  previa?: boolean;
+  /** Só no painel da equipe: falso = rascunho. */
+  publicada?: boolean;
   publicadaEm: string;
 };
 
-/** Matérias da equipe. O banco só devolve para assinantes Premium (regra no Supabase). */
+type LinhaMateria = {
+  id: string; publico: Materia["publico"]; editoria: string; titulo: string; linha_fina: string; texto: string; autor: string;
+  autor_curso?: string | null; imagem_url: string | null; imagem_alt?: string | null; previa?: boolean | null; publicada?: boolean; publicada_em: string;
+};
+
+const deLinhaMateria = (m: LinhaMateria): Materia => ({
+  id: m.id,
+  publico: m.publico,
+  editoria: m.editoria,
+  titulo: m.titulo,
+  linhaFina: m.linha_fina,
+  texto: m.texto,
+  autor: m.autor,
+  autorCurso: m.autor_curso || undefined,
+  imagem: m.imagem_url ?? undefined,
+  imagemAlt: m.imagem_alt || undefined,
+  previa: !!m.previa,
+  publicada: m.publicada,
+  publicadaEm: m.publicada_em,
+});
+
+/**
+ * Matérias publicadas. O banco decide o que cada conta enxerga: o Premium lê todas;
+ * conta grátis só as marcadas como prévia (regras no Supabase).
+ */
 export async function listarMaterias(): Promise<Materia[]> {
   const sb = supabase();
   if (!sb) return [];
@@ -772,19 +804,78 @@ export async function listarMaterias(): Promise<Materia[]> {
     .order("publicada_em", { ascending: false })
     .limit(12);
   if (error) return [];
-  return (
-    data as { id: string; publico: Materia["publico"]; editoria: string; titulo: string; linha_fina: string; texto: string; autor: string; imagem_url: string | null; publicada_em: string }[]
-  ).map((m) => ({
-    id: m.id,
+  return (data as LinhaMateria[]).map(deLinhaMateria);
+}
+
+/* ---------- Jornal: painel da equipe ---------- */
+
+const SQL_JORNAL = "Rode no Supabase o SQL 20261130200000_jornal_editor.sql e tente de novo.";
+
+/** Todas as matérias, rascunhos incluídos (só a equipe consegue ler). */
+export async function equipeListarMaterias(): Promise<Materia[]> {
+  const sb = supabase();
+  if (!sb) return [];
+  const { data, error } = await sb.from("jornal_materias").select("*").order("publicada_em", { ascending: false }).limit(200);
+  if (error) throw new Error(error.message);
+  return (data as LinhaMateria[]).map(deLinhaMateria);
+}
+
+export type RascunhoMateria = Omit<Materia, "id" | "publicadaEm" | "publicada"> & { id?: string; publicada: boolean; publicadaEm?: string };
+
+/** Cria ou atualiza uma matéria. Ao publicar pela primeira vez, a data de publicação passa a ser agora. */
+export async function equipeSalvarMateria(m: RascunhoMateria): Promise<void> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const linha = {
     publico: m.publico,
-    editoria: m.editoria,
-    titulo: m.titulo,
-    linhaFina: m.linha_fina,
-    texto: m.texto,
-    autor: m.autor,
-    imagem: m.imagem_url ?? undefined,
-    publicadaEm: m.publicada_em,
-  }));
+    editoria: m.editoria.trim() || "Reportagem",
+    titulo: m.titulo.trim(),
+    linha_fina: m.linhaFina.trim(),
+    texto: m.texto.trim(),
+    autor: m.autor.trim() || "Redação Fólium",
+    autor_curso: (m.autorCurso ?? "").trim(),
+    imagem_url: m.imagem || null,
+    imagem_alt: (m.imagemAlt ?? "").trim(),
+    previa: !!m.previa,
+    publicada: m.publicada,
+    ...(m.publicada ? { publicada_em: m.publicadaEm ?? new Date().toISOString() } : {}),
+  };
+  const { error } = m.id ? await sb.from("jornal_materias").update(linha).eq("id", m.id) : await sb.from("jornal_materias").insert(linha);
+  if (error) {
+    if (/autor_curso|imagem_alt|previa|schema cache|column/i.test(error.message)) throw new Error(`O Jornal ainda não foi atualizado no banco. ${SQL_JORNAL}`);
+    throw new Error(error.message);
+  }
+}
+
+export async function equipeExcluirMateria(id: string): Promise<void> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const { data, error } = await sb.from("jornal_materias").delete().eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error(`Não deu para excluir. ${SQL_JORNAL}`);
+}
+
+export type Destaques = { talento?: string; vaga?: string };
+
+/** Talento (slug) e vaga (id) escolhidos pela equipe para a edição que começa em `semana` (AAAA-MM-DD). */
+export async function listarDestaques(semana: string): Promise<Destaques> {
+  const sb = supabase();
+  if (!sb) return {};
+  const { data, error } = await sb.from("jornal_destaques").select("tipo, ref").eq("semana", semana);
+  if (error || !data) return {};
+  const r: Destaques = {};
+  for (const d of data as { tipo: "talento" | "vaga"; ref: string }[]) r[d.tipo] = d.ref;
+  return r;
+}
+
+/** Escolhe (ref preenchido) ou desfaz (ref vazio) o destaque da semana. */
+export async function equipeDefinirDestaque(tipo: "talento" | "vaga", semana: string, ref: string): Promise<void> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const { error } = ref
+    ? await sb.from("jornal_destaques").upsert({ tipo, semana, ref, escolhido_em: new Date().toISOString() }, { onConflict: "tipo,semana" })
+    : await sb.from("jornal_destaques").delete().eq("tipo", tipo).eq("semana", semana);
+  if (error) throw new Error(/jornal_destaques|schema cache|relation/i.test(error.message) ? `O Jornal ainda não foi atualizado no banco. ${SQL_JORNAL}` : error.message);
 }
 
 /* ---------- Feedback ---------- */
