@@ -213,6 +213,17 @@ const server = http.createServer((req, res) => {
       const volta = (lista) => { if (objeto) { if (lista.length !== 1) return send(res, 406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" }); return send(res, 200, lista[0]); } return send(res, 200, lista, { "content-range": `0-${Math.max(0, lista.length - 1)}/${lista.length}` }); };
       if (falhar["POST:" + t] > 0 && req.method === "POST") { falhar["POST:" + t]--; return send(res, 500, { message: "simulated" }); }
       if (falhar[t] > 0 && req.method === "GET") { falhar[t]--; return send(res, 500, { message: "simulated" }); }
+      // Favoritos (20261130210000): só contratante Premium vê, adiciona e anota; tirar sempre pode.
+      if (t === "salvos") {
+        const me = who(req); const conta = me && (db.contas || []).find((c) => c.id === me.id);
+        const premium = !!conta && conta.tipo === "contratante" && conta.plano === "premium";
+        if (!me) return send(res, 401, { message: "JWT expired" });
+        if (req.method === "GET") return volta(premium ? rows.filter((r) => r.contratante_id === me.id && casa(r, f)) : []);
+        if (req.method === "POST" && !premium) return send(res, 403, { code: "42501", message: "new row violates row-level security policy for table \"salvos\"" });
+        if (req.method === "PATCH" && !premium) return send(res, 204);
+        if (req.method === "POST") { for (const b of (Array.isArray(body) ? body : [body])) { b.criado_em ??= new Date().toISOString(); b.nota ??= ""; } }
+        if (req.method === "DELETE") { db[t] = rows.filter((r) => !(r.contratante_id === me.id && casa(r, f))); return send(res, 204); }
+      }
       if (req.method === "GET" && t === "perfis" && /trabalhos(!\w+)?\(/.test(url.searchParams.get("select") || "")) { const l = rows.filter((r) => casa(r, f)).map((r) => ({ ...r, trabalhos: (db.trabalhos || []).filter((x) => x.perfil_id === r.id) })); return volta(l); }
       if (t === "interesses" && req.method === "POST" && !(db.perfis || []).some((x) => x.id === body.perfil_id)) return send(res, 409, { code: "23503", message: "insert or update on table \"interesses\" violates foreign key constraint" });
       if (req.method === "GET" || req.method === "HEAD") { if (t === "contas" && failContas > 0) { failContas--; return send(res, 500, { message: "simulated network error" }); } return volta(rows.filter((r) => casa(r, f))); }

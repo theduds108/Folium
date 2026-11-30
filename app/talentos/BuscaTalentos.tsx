@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ALUNOS_VITRINE, CURSOS, type Aluno } from "@/lib/data";
 import { GRUPOS_SERVICOS_FILTRO } from "@/components/OpcoesServicos";
 import { Seletor } from "@/components/Seletor";
-import { CartaoAluno } from "@/components/CartaoAluno";
+import { CartaoFavoritavel } from "@/components/SalvarTalento";
 import { EsqueletoPolaroide } from "@/components/Esqueleto";
 import { listarAlunosReais } from "@/lib/repositorio";
 import { bancoLigado } from "@/lib/supabase";
@@ -163,7 +163,7 @@ export function BuscaTalentos() {
           <div className="grade-alunos">
             {carregando && [0, 1, 2].map((i) => <EsqueletoPolaroide key={`esq-${i}`} />)}
             {resultado.map((a) => (
-              <CartaoAluno key={(a.real ? "r-" : "e-") + a.slug} aluno={a} />
+              <CartaoFavoritavel key={(a.real ? "r-" : "e-") + a.slug} aluno={a} />
             ))}
           </div>
         ) : (
