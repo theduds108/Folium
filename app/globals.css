@@ -4072,3 +4072,23 @@ html { scroll-padding-top: 84px; }
 .nv-novo { border-color: var(--cobre-botao); }
 .nv-meta { display: flex; align-items: center; gap: 10px; font-size: var(--t-pequeno); color: var(--texto-suave); }
 .nv-selo { background: var(--cobre-botao); color: #fff; border-radius: 999px; padding: 1px 9px; font-weight: var(--peso-forte); }
+
+/* ---- Candidaturas (aluno e contratante) ---- */
+.lista-candidaturas { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.candidatura { display: grid; gap: 10px; }
+.candidatura-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
+.etapas-candidatura { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--t-sec); }
+.etapas-candidatura li { display: inline-flex; align-items: center; gap: 6px; color: var(--texto-suave, #6B5E4F); }
+.etapas-candidatura .etapa-marca { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 12px; }
+.etapas-candidatura li.feita { color: var(--verde-musgo); }
+.etapas-candidatura li.atual { color: var(--tinta, #2A2118); font-weight: 700; }
+.etapas-candidatura li.atual .etapa-marca { background: var(--verde-musgo); border-color: var(--verde-musgo); color: #fff; }
+.status-cand-enviada, .status-cand-vista { background: transparent; border: 1px solid currentColor; }
+.status-cand-em_processo { background: var(--verde-musgo); color: #fff; }
+.status-cand-encerrada { background: transparent; border: 1px dashed currentColor; }
+.status-cand-selecionada { background: var(--verde-musgo); color: #fff; border-style: solid; }
+.candidatos-vaga { display: grid; gap: 8px; }
+.lista-candidatos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.lista-candidatos > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding-top: 10px; border-top: 1px dashed var(--linha); }
+.candidato-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.candidato-encerrar-opcoes { display: grid; gap: 6px; margin-top: 8px; }

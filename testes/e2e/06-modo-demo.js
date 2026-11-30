@@ -6,8 +6,8 @@ const { chromium } = require("playwright");
   await page.getByRole("button", { name: "Entrar", exact: true }).click(); await page.getByRole("button", { name: /Continuar/ }).click(); await page.waitForTimeout(2000);
   out.push(`${vp.width} demo login -> ${page.url()}`);
   for (const p of ["/oportunidades/", "/talentos/", "/painel/", "/meu-perfil/"]) { await page.goto("http://localhost:3200" + p); await page.waitForTimeout(1200); out.push(`${vp.width} ${p} h1=${await page.locator("h1").first().textContent()} cartões=${await page.locator(".vaga, .polaroide").count()}`); }
-  await page.goto("http://localhost:3200/oportunidades/"); await page.waitForTimeout(1200); await page.getByRole("button", { name: "Tenho interesse" }).first().click(); await page.waitForTimeout(500);
-  out.push(`${vp.width} interesse demo marcado=${await page.getByText("Interesse enviado").first().isVisible()}`);
+  await page.goto("http://localhost:3200/oportunidades/"); await page.waitForTimeout(1200); await page.getByRole("button", { name: "Candidatar-me com um clique" }).first().click(); await page.waitForTimeout(500);
+  out.push(`${vp.width} interesse demo marcado=${await page.getByText("Candidatura enviada").first().isVisible()}`);
   await page.getByRole("button", { name: /Menu/ }).click(); await page.getByRole("button", { name: /Sair da conta/ }).click(); await page.waitForTimeout(1000);
   out.push(`${vp.width} sair demo -> ${page.url()} entrar visível=${await page.locator(".cabecalho").getByRole("link", { name: "Entrar" }).first().isVisible()}`);
   out.push(`${vp.width} erros: ${erros.join("|")}`); await ctx.close(); }

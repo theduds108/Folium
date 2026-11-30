@@ -17,17 +17,17 @@ const entrar = async (page, u) => { await page.goto(BASE + "/entrar/"); await pa
   ok("tentar de novo leva para a área", page.url().includes("/meu-perfil"), page.url());
   // Interesse sem portfólio salvo (perfis vazio): erro e desmarca
   await page.goto(BASE + "/oportunidades/"); await page.waitForTimeout(2000);
-  await page.getByRole("button", { name: "Tenho interesse" }).first().click(); await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "Candidatar-me com um clique" }).first().click(); await page.waitForTimeout(1200);
   const erro = await page.locator(".vaga p.erro").textContent().catch(() => "");
-  ok("interesse sem portfólio mostra erro e não fica marcado", erro.includes("Salve seu portfólio") && await page.getByRole("button", { name: "Tenho interesse" }).isVisible(), erro);
+  ok("interesse sem portfólio mostra erro e não fica marcado", erro.includes("Salve seu portfólio") && await page.getByRole("button", { name: "Candidatar-me com um clique" }).isVisible(), erro);
   await page.screenshot({ path: __dirname + "/capturas/shot-interesse-erro.png" });
   // cria perfil + trabalhos e tenta de novo
   await post("perfis", { id: "u-aluna", slug: "ana-souza", nome: "Ana Souza", curso: "Design", semestre: 3, cidade: "Bauru, SP", bio: "", servicos: [], habilidades: [], valor_referencia: "", whatsapp: "(14) 99123-4567", email_contato: "", disponivel: true, publicado: true, links: {}, experiencias: [], certificados: [], idiomas: [], modalidades: [], tipos_vaga: [] });
   await post("trabalhos", [{ id: "t1", perfil_id: "u-aluna", titulo: "Logo café", tipo: "Identidade visual", descricao: "", ordem: 0, galeria: [] }, { id: "t2", perfil_id: "u-aluna", titulo: "Ensaio", tipo: "Fotografia", descricao: "", ordem: 1, galeria: [] }]);
-  await page.getByRole("button", { name: "Tenho interesse" }).first().click(); await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "Candidatar-me com um clique" }).first().click(); await page.waitForTimeout(1200);
   ok("interesse gravado no banco", (await st()).db.interesses.length === 1);
   await page.reload(); await page.waitForTimeout(2500);
-  ok("interesse continua marcado após recarregar", await page.getByText("Interesse enviado").first().isVisible());
+  ok("interesse continua marcado após recarregar", await page.getByText("Candidatura enviada").first().isVisible());
   await page.locator(".botao-confirmado").first().click(); await page.waitForTimeout(1200);
   ok("desfazer apaga do banco", (await st()).db.interesses.length === 0);
   // Vagas com falha de rede
