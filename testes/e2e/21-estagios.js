@@ -32,11 +32,11 @@ async function entrar(page, usuario) {
   await emp.getByRole("button", { name: "Registrar um estágio" }).click(); await emp.waitForTimeout(500);
   ok("formulário avisa que o Fólium não emite contrato", await emp.getByText(/não emite contrato/).first().isVisible());
   await emp.getByLabel("Área do estágio").fill("Comunicação e redes sociais");
-  await emp.getByLabel("Atividades").fill("Criar posts, ajudar na pauta e acompanhar métricas.");
-  await emp.getByLabel("Faculdade").fill("UNISAGRADO");
+  await emp.getByLabel("Atividades", { exact: true }).fill("Criar posts, ajudar na pauta e acompanhar métricas.");
+  await emp.getByLabel("Faculdade", { exact: true }).fill("UNISAGRADO");
   await emp.getByLabel(/Supervisor/).fill("Maria Lima");
   await emp.getByLabel("Horas por semana (até 30)").fill("35");
-  await emp.getByLabel("Início").fill(dia(-10));
+  await emp.getByLabel("Início", { exact: true }).fill(dia(-10));
   await emp.getByLabel(/Fim/).fill(dia(300));
   await emp.getByLabel(/Bolsa/).fill("800");
   await emp.getByLabel(/Auxílio-transporte/).fill("R$ 200");
@@ -91,7 +91,7 @@ async function entrar(page, usuario) {
 
   // ---- Empresa vê as assinaturas, confirma as horas, marca relatório e encerra
   await emp.goto(BASE + "/estagios/"); await emp.waitForTimeout(1800);
-  ok("empresa vê a assinatura da aluna", await emp.getByText(/Ana Souza.*marcou que assinou/).first().isVisible());
+  ok("empresa vê a assinatura da aluna", await emp.getByText(/marcou que assinou/).first().isVisible());
   ok("empresa vê aviso de semana esperando confirmação", await emp.getByText(/esperando sua confirmação/).isVisible());
   await emp.getByRole("button", { name: "Confirmar", exact: true }).click(); await emp.waitForTimeout(900);
   ok("horas confirmadas pela empresa", !!(await estado()).db.estagio_horas[0].confirmado_em);

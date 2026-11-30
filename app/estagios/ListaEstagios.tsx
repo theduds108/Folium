@@ -88,6 +88,8 @@ function CartaoEstagio({ e, souContratante, onMudou }: { e: Estagio; souContrata
   const [erro, setErro] = useState("");
   const [horas, setHoras] = useState<HorasSemana[] | null>(null);
   const [verTermo, setVerTermo] = useState(false);
+  const [versaoHoras, setVersaoHoras] = useState(0);
+  const mudouHoras = () => setVersaoHoras((v) => v + 1);
   const aluno = e.perfil?.nome ?? "Aluno";
   const ativo = e.status === "aceito";
 
@@ -98,7 +100,7 @@ function CartaoEstagio({ e, souContratante, onMudou }: { e: Estagio; souContrata
     return () => {
       vivo = false;
     };
-  }, [e.id, e.status]);
+  }, [e.id, e.status, versaoHoras]);
 
   const agir = async (acao: AcaoEstagio) => {
     setOcupado(true);
@@ -209,13 +211,13 @@ function CartaoEstagio({ e, souContratante, onMudou }: { e: Estagio; souContrata
           <h3>Horas por semana</h3>
           {pendentes > 0 && <p className="aviso" role="status">{pendentes} semana{pendentes > 1 ? "s" : ""} recente{pendentes > 1 ? "s" : ""} sem anotação.</p>}
           {paraConfirmar > 0 && <p className="aviso" role="status">{paraConfirmar} semana{paraConfirmar > 1 ? "s" : ""} esperando sua confirmação.</p>}
-          {ativo && !souContratante && <FormHoras e={e} horas={horas} onMudou={onMudou} />}
+          {ativo && !souContratante && <FormHoras e={e} horas={horas} onMudou={mudouHoras} />}
           {!horas.length ? (
             <p className="suave">Nenhuma semana anotada ainda.</p>
           ) : (
             <ul className="estagio-horas-lista">
               {horas.map((h) => (
-                <LinhaHoras key={h.id} h={h} limite={e.horas_semana} souContratante={souContratante} onMudou={onMudou} />
+                <LinhaHoras key={h.id} h={h} limite={e.horas_semana} souContratante={souContratante} onMudou={mudouHoras} />
               ))}
             </ul>
           )}
