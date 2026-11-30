@@ -465,6 +465,21 @@ export async function equipeDados() {
   };
 }
 
+export type SemanaMetrica = { inicio: string; alunos: number; contratantes: number; visitas: number; portfolios_visitados: number; vagas: number };
+export type Metricas = {
+  semanas: SemanaMetrica[];
+  totais: { alunos: number; contratantes: number; portfolios: number; trabalhos: number; visitas: number; vagas: number; desde: string | null };
+};
+
+/** Só números (nenhum nome ou e-mail). O banco só responde para a equipe. */
+export async function equipeMetricas(semanas = 12): Promise<Metricas> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const { data, error } = await sb.rpc("equipe_metricas", { p_semanas: semanas });
+  if (error) throw traduzirErro(error);
+  return data as Metricas;
+}
+
 export async function equipeMudarVaga(id: string, status: "aprovada" | "recusada" | "pendente") {
   const sb = supabase();
   if (!sb) throw new Error("Banco não configurado");

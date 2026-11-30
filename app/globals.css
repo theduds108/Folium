@@ -3762,3 +3762,26 @@ html { scroll-padding-top: 84px; }
 .baixar-dados { margin-top: 12px; display: grid; gap: 8px; justify-items: start; }
 .planos-regras { max-width: 42em; padding-left: 1.2em; display: grid; gap: 4px; margin-top: 12px; }
 @media (max-width: 560px) { .legal-dados { grid-template-columns: 1fr; gap: 0; } .legal-dados dd { margin-bottom: 8px; } }
+
+/* Equipe: métricas de adesão por semana */
+.metricas { display: grid; gap: 20px; }
+.metricas-topo { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.metricas-topo p { margin: 0; max-width: 60ch; }
+.metricas-periodo { display: grid; gap: 4px; font-size: var(--t-pequeno); color: var(--texto-suave); }
+.metricas-periodo select { min-height: 40px; border: 1px solid var(--linha); border-radius: 10px; background: var(--papel-claro); padding: 0 10px; font: inherit; color: var(--verde-musgo); }
+.metricas-totais { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0; }
+.metricas-totais div { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; background: var(--creme-papel); }
+.metricas-totais dt { font-size: var(--t-pequeno); line-height: 1.4; color: var(--texto-suave); }
+.metricas-totais dd { margin: 0; font-size: var(--t-grande); line-height: 1; font-weight: var(--peso-forte); color: var(--verde-musgo); }
+.metricas-totais span { font-size: var(--t-pequeno); }
+.metricas-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.metrica-cartao { display: grid; gap: 8px; align-content: start; }
+.metrica-cartao h2 { font-size: var(--t-medio); margin: 0; }
+.metrica-cartao p { margin: 0; }
+.metrica-barras { display: flex; align-items: stretch; gap: 4px; height: 190px; margin-top: 8px; }
+.metrica-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; position: relative; }
+.metrica-barra { width: 100%; max-width: 34px; background: var(--verde-musgo); border-radius: 4px 4px 0 0; min-height: 2px; }
+.metrica-valor { font-size: var(--t-pequeno); font-weight: var(--peso-forte); color: var(--cobre-texto); min-height: 1.2em; }
+.metrica-semana { font-size: 0.7rem; color: var(--texto-suave); white-space: nowrap; }
+@media (max-width: 560px) { .metrica-semana { writing-mode: vertical-rl; transform: rotate(180deg); } }
+@media print { .aba-equipe, .abas-equipe, .metricas-periodo { display: none; } }
