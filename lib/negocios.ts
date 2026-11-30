@@ -480,6 +480,17 @@ export async function equipeMetricas(semanas = 12): Promise<Metricas> {
   return data as Metricas;
 }
 
+export type NumerosParceria = { alunos: number; contratantes: number; portfolios: number; trabalhos: number; cursos: number; visitas: number; vagas: number };
+
+/** Totais públicos da página /parcerias. Só contagens agregadas, sem nenhum dado pessoal. */
+export async function numerosParceria(): Promise<NumerosParceria> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const { data, error } = await sb.rpc("numeros_parceria");
+  if (error) throw traduzirErro(error);
+  return data as NumerosParceria;
+}
+
 export async function equipeMudarVaga(id: string, status: "aprovada" | "recusada" | "pendente") {
   const sb = supabase();
   if (!sb) throw new Error("Banco não configurado");
