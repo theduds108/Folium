@@ -107,6 +107,15 @@ export function GaleriaObra({
       </div>
 
       {varias && (
+        // No PDF o carrossel não roda: as outras imagens vão em miniatura embaixo da capa.
+        <div className="galeria-miniaturas so-impressao" aria-hidden="true">
+          {imagens.slice(1).map((img, i) => (
+            <ImgSegura key={`m-${i}-${img}`} src={unsplash(img, 500)} alt="" width={500} height={375} loading="lazy" decoding="async" />
+          ))}
+        </div>
+      )}
+
+      {varias && (
         <div className="galeria-pontos">
           {imagens.map((img, i) => (
             <button

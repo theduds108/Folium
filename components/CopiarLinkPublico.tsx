@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { linkCurto } from "@/lib/link-curto";
 
-/** Copia (ou compartilha) o link público do portfólio, para mandar a clientes que não têm conta. */
+/** Copia (ou compartilha) o link curto do portfólio (/p/<endereço>), para o currículo, o LinkedIn e clientes sem conta. */
 export function CopiarLinkPublico({ slug }: { slug: string }) {
   const [copiado, setCopiado] = useState(false);
-  const url = typeof window === "undefined" ? "" : `${window.location.origin}/perfil/?u=${slug}`;
+  const url = typeof window === "undefined" ? "" : linkCurto(slug);
   return (
     <div className="link-publico-linha">
       <code className="link-publico-url">{url.replace(/^https?:\/\//, "")}</code>

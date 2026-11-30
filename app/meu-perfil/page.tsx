@@ -3,6 +3,8 @@
 import { ConvidarColega } from "@/components/ConvidarColega";
 import { CopiarLinkPublico } from "@/components/CopiarLinkPublico";
 import { EstatisticasPerfil } from "@/components/EstatisticasPerfil";
+import { VagasParaVoce } from "@/components/VagasParaVoce";
+import type { PerfilParaVagas } from "@/lib/compatibilidade";
 import { lembrarMeuPortfolio } from "@/lib/negocios";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -49,8 +51,12 @@ import { BuscaEmpresa } from "@/components/BuscaEmpresa";
 import { ImportarCurriculo } from "@/components/ImportarCurriculo";
 import { mesmoTexto, type DadosCurriculo } from "@/lib/curriculo";
 import { SalvoLottie } from "@/components/animacoes/SalvoLottie";
+import { ErroSessao } from "@/lib/gravacao";
 import { CampoCoautores } from "@/components/CampoCoautores";
 import { ConvitesCollab } from "@/components/ConvitesCollab";
+import { ConvitePesquisa } from "@/components/ConvitePesquisa";
+import { MedidorCompletude } from "@/components/SeloCompleto";
+import { formacaoPreenchida, itensCompletude, resumoCompletude } from "@/lib/completude";
 
 const CHAVE = "folium-rascunho-perfil";
 /** Rascunho automático de quem está logado: guarda o que ainda não foi salvo no banco. */
@@ -186,22 +192,23 @@ function fichasFeitas(r: Rascunho): Record<Passo, boolean> {
 
 const preenchido = (s: string) => s.trim().length > 0;
 
-/** Itens que contam para o "perfil completo", com a dica do que falta. */
+/** Itens do selo "Portfólio completo" (mesma regra do perfil público, em lib/completude.ts). */
 function checklist(r: Rascunho) {
-  return [
-    { ok: preenchido(r.foto), dica: "Coloque uma foto de perfil" },
-    { ok: preenchido(r.titulo), dica: "Escreva seu título profissional" },
-    { ok: r.bio.trim().length >= 40, dica: "Escreva um resumo de pelo menos duas frases" },
-    { ok: r.sobre.trim().length >= 120, dica: "Conte mais sobre você em \"Sobre mim\"" },
-    { ok: r.servicos.length > 0, dica: "Escolha os serviços que você oferece" },
-    { ok: r.habilidades.split(",").filter((h) => h.trim()).length >= 3, dica: "Liste pelo menos 3 habilidades" },
-    { ok: r.trabalhos.filter((t) => preenchido(t.titulo)).length >= 2, dica: "Mostre pelo menos 2 trabalhos" },
-    { ok: r.trabalhos.some((t) => preenchido(t.imagem)), dica: "Coloque imagem nos trabalhos" },
-    { ok: r.experiencias.some((e) => preenchido(e.cargo)), dica: "Adicione uma experiência (estágio, freela, empresa júnior, extensão)" },
-    { ok: r.certificados.some((c) => preenchido(c.nome)) || r.idiomas.some((i) => preenchido(i.idioma)), dica: "Adicione um curso ou idioma" },
-    { ok: preenchido(r.whatsapp) || preenchido(r.emailContato), dica: "Coloque um contato" },
-    { ok: Object.values(r.links).some((l) => l && preenchido(l)), dica: "Coloque um link (Instagram, Behance, LinkedIn…)" },
-  ];
+  return itensCompletude({
+    foto: r.foto,
+    titulo: r.titulo,
+    bio: r.bio,
+    sobre: r.sobre,
+    formacao: formacaoPreenchida(r.formacao),
+    servicos: r.servicos,
+    habilidades: r.habilidades.split(","),
+    trabalhos: r.trabalhos,
+    experiencias: r.experiencias,
+    certificados: r.certificados,
+    idiomas: r.idiomas,
+    contato: preenchido(r.whatsapp) || preenchido(r.emailContato),
+    links: r.links as Record<string, string | undefined>,
+  });
 }
 
 function paraAluno(r: Rascunho): Aluno {
@@ -224,6 +231,17 @@ function paraAluno(r: Rascunho): Aluno {
   };
 }
 
+/** O que a recomendação de vagas usa do rascunho (o que está na tela, mesmo antes de salvar). */
+function paraVagas(r: Rascunho): PerfilParaVagas {
+  return {
+    curso: r.curso,
+    servicos: r.servicos,
+    habilidades: r.habilidades.split(",").map((h) => h.trim()).filter(Boolean),
+    tiposVaga: r.tiposVaga,
+    cidade: r.cidade,
+  };
+}
+
 export default function MeuPerfil() {
   const { usuario, carregando } = useSessao();
   const { conta, carregando: carregandoConta } = useConta();
@@ -242,6 +260,9 @@ export default function MeuPerfil() {
     return (
       <Aviso titulo="Entre para montar seu portfólio">
         <p className="suave">Entre com seu nome de usuário e senha. No primeiro acesso, use o e-mail institucional.</p>
+        {temRascunhoGuardado() && (
+          <p className="suave">O que você tinha preenchido e não salvou ficou guardado neste aparelho: volta quando você entrar.</p>
+        )}
         <Link href="/entrar" className="botao botao-primario" style={{ width: "100%" }}>Entrar</Link>
       </Aviso>
     );
@@ -255,6 +276,15 @@ export default function MeuPerfil() {
       </Aviso>
     );
   return <Editor modo="banco" userId={usuario.id} email={usuario.email ?? ""} />;
+}
+
+/** Há preenchimento não salvo guardado neste aparelho (ex.: a sessão expirou na hora de salvar). */
+function temRascunhoGuardado() {
+  try {
+    return Object.keys(localStorage).some((k) => k.startsWith(`${CHAVE_AUTO}-`));
+  } catch {
+    return false;
+  }
 }
 
 function Aguarde({ texto }: { texto: string }) {
@@ -285,6 +315,10 @@ function Editor(props: PropsEditor) {
   const [pronto, setPronto] = useState(props.modo === "demo");
   const [salvo, setSalvo] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  /** A internet oscilou ou o login venceu no meio da gravação: o Fólium está tentando de novo sozinho. */
+  const [tentandoDeNovo, setTentandoDeNovo] = useState(false);
+  /** A última falha foi de login vencido: mostra o atalho para entrar de novo. */
+  const [erroSessao, setErroSessao] = useState(false);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   /** O perfil salvo não carregou: o editor fica fechado para ninguém salvar um formulário vazio por cima dele. */
@@ -427,6 +461,7 @@ function Editor(props: PropsEditor) {
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro("");
+    setErroSessao(false);
     if (!real) {
       try {
         localStorage.setItem(CHAVE, JSON.stringify(r));
@@ -458,6 +493,7 @@ function Editor(props: PropsEditor) {
       return;
     }
     setSalvando(true);
+    setTentandoDeNovo(false);
     try {
       const limparLinks = Object.fromEntries(Object.entries(r.links).filter(([, v]) => v && v.trim()).map(([k, v]) => [k, v!.trim()]));
       const { slug, idsTrabalhos } = await salvarPerfil(
@@ -513,7 +549,8 @@ function Editor(props: PropsEditor) {
           link: t.link.trim(),
           galeria: t.galeria,
           coautores: t.coautores,
-        }))
+        })),
+        { aoTentarDeNovo: () => setTentandoDeNovo(true) }
       );
       // Guarda o id que o banco deu a cada trabalho: a próxima gravação atualiza os mesmos
       // trabalhos, e os convites de collab (e os aceites dos colegas) continuam valendo.
@@ -535,8 +572,10 @@ function Editor(props: PropsEditor) {
       cadastrarEmpresas(r.experiencias.map((x) => x.lugar)).catch(() => {});
     } catch (e) {
       setErro((e as Error).message);
+      setErroSessao(e instanceof ErroSessao);
     } finally {
       setSalvando(false);
+      setTentandoDeNovo(false);
     }
   };
 
@@ -598,7 +637,7 @@ function Editor(props: PropsEditor) {
   const aplicarCurriculo = (d: DadosCurriculo, ok: Set<string>) => {
     setR((a) => {
       const n: Rascunho = { ...a, links: { ...a.links } };
-      if (ok.has("nome") && d.nome) n.nome = d.nome;
+      if (ok.has("nome") && d.nome) n.nome = d.nome.slice(0, 80);
       if (ok.has("titulo") && d.titulo) n.titulo = d.titulo.slice(0, 80);
       if (ok.has("curso") && d.curso) n.curso = d.curso;
       if (ok.has("semestre") && d.semestre) n.semestre = d.semestre;
@@ -660,9 +699,7 @@ function Editor(props: PropsEditor) {
   const essenciaisProntas = PASSOS.filter((p) => p.essencial).every((p) => feitas[p.id]);
 
   const itens = checklist(r);
-  const feitos = itens.filter((i) => i.ok).length;
-  const porcento = Math.round((feitos / itens.length) * 100);
-  const faltam = itens.filter((i) => !i.ok).slice(0, 3);
+  const { feitos, total, porcento, completo } = resumoCompletude(itens);
 
   return (
     <div className="container editor">
@@ -1037,8 +1074,9 @@ function Editor(props: PropsEditor) {
                 Link público para clientes
               </label>
               <span className="ajuda">
-                Quem receber o link vê seus trabalhos e o “sobre” sem precisar de conta. WhatsApp, e-mail, currículo e
-                certificados continuam só para quem tem conta. Vale depois de salvar.
+                Seu link curto, para pôr no currículo, no LinkedIn e na bio. Quem receber vê seus trabalhos e o
+                “sobre” sem precisar de conta. WhatsApp, e-mail, currículo e certificados continuam só para quem tem
+                conta. Vale depois de salvar. Para baixar o portfólio em PDF, abra seu portfólio e toque em “Baixar em PDF”.
               </span>
               {r.linkPublico && r.slug && r.publicado && <CopiarLinkPublico slug={r.slug} />}
             </div>
@@ -1245,10 +1283,20 @@ function Editor(props: PropsEditor) {
         </nav>
 
         <div className="cartao barra-salvar">
-          {erro && <p className="erro" role="alert" style={{ margin: 0 }}>{erro}</p>}
+          {erro && (
+            <p className="erro" role="alert" style={{ margin: 0 }}>
+              {erro}
+              {erroSessao && (
+                <>
+                  {" "}
+                  <Link href="/entrar">Entrar de novo</Link>
+                </>
+              )}
+            </p>
+          )}
           <div className="barra-salvar-linha">
             <button className="botao botao-primario" type="submit" disabled={salvando || enviando !== null}>
-              {salvando ? "Salvando…" : real ? "Salvar portfólio" : "Salvar rascunho"}
+              {salvando ? (tentandoDeNovo ? "Conexão instável, tentando de novo…" : "Salvando…") : real ? "Salvar portfólio" : "Salvar rascunho"}
             </button>
             <span role="status" aria-live="polite">
               {salvo && (
@@ -1280,27 +1328,14 @@ function Editor(props: PropsEditor) {
       </form>
 
       <aside className="editor-previa">
-        <div className="cartao medidor">
-          <div className="medidor-topo">
-            <strong>Portfólio {porcento}% completo</strong>
-            <span className="suave">{feitos}/{itens.length}</span>
-          </div>
-          <div className="medidor-barra" role="progressbar" aria-valuenow={porcento} aria-valuemin={0} aria-valuemax={100} aria-label="Portfólio completo">
-            <span style={{ width: `${porcento}%` }} />
-          </div>
-          {faltam.length > 0 ? (
-            <ul className="medidor-dicas">
-              {faltam.map((f) => <li key={f.dica}>{f.dica}</li>)}
-            </ul>
-          ) : (
-            <p className="salvo" style={{ margin: "10px 0 0" }}>Tudo preenchido. Seu portfólio está pronto para brilhar.</p>
-          )}
-        </div>
+        <MedidorCompletude itens={itens} feitos={feitos} total={total} porcento={porcento} completo={completo} aoIr={irPara} />
         {real && <EstatisticasPerfil />}
+        {real && <ConvitePesquisa />}
+        <VagasParaVoce perfil={paraVagas(r)} />
         <ConvidarColega />
         <p className="suave" style={{ fontWeight: 600, margin: "20px 0 8px" }}>Prévia do seu cartão</p>
         <div style={{ maxWidth: 360, pointerEvents: "none" }}>
-          <CartaoAluno aluno={paraAluno(r)} semLink />
+          <CartaoAluno aluno={paraAluno(r)} semLink selo={completo} />
         </div>
       </aside>
     </div>

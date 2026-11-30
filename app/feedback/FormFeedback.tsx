@@ -15,11 +15,10 @@ const TIPOS: { valor: TipoFeedback; rotulo: string; dica: string }[] = [
 
 const ONDE = ["Página inicial", "Talentos", "Vagas", "Meu portfólio", "Painel do contratante", "Publicar vaga", "Jornal", "Guia", "Entrar e senha", "Outro lugar"];
 
-export function FormFeedback() {
+export function FormFeedback({ irParaPesquisa }: { irParaPesquisa: () => void }) {
   const { conta } = useConta();
   const [tipo, setTipo] = useState<TipoFeedback>("sugestao");
   const [onde, setOnde] = useState("");
-  const [nota, setNota] = useState<number | null>(null);
   const [mensagem, setMensagem] = useState("");
   const [estado, setEstado] = useState<"" | "enviando" | "enviado">("");
   const [erro, setErro] = useState("");
@@ -31,7 +30,7 @@ export function FormFeedback() {
         <h2 className="h-pequeno">Obrigado! Seu feedback chegou na equipe.</h2>
         <p className="suave">A gente lê tudo. Se for um problema, vamos tentar resolver o quanto antes.</p>
         <div className="trava-acoes">
-          <button type="button" className="botao botao-contorno" onClick={() => { setMensagem(""); setNota(null); setEstado(""); }}>
+          <button type="button" className="botao botao-contorno" onClick={() => { setMensagem(""); setEstado(""); }}>
             Mandar outro
           </button>
           <Link href={conta?.tipo === "contratante" ? "/painel" : conta?.tipo === "colaborador" ? "/meu-perfil" : "/"} className="botao botao-verde">
@@ -57,7 +56,7 @@ export function FormFeedback() {
           setErro("");
           setEstado("enviando");
           try {
-            await enviarFeedback({ tipo, mensagem, pagina: onde, nota });
+            await enviarFeedback({ tipo, mensagem, pagina: onde, nota: null });
             setEstado("enviado");
           } catch (err) {
             setErro((err as Error).message);
@@ -91,17 +90,6 @@ export function FormFeedback() {
           <span className="ajuda">{mensagem.length}/1500 · não coloque senha nem dados pessoais de outras pessoas.</span>
         </label>
 
-        <fieldset className="campo">
-          <legend>De 1 a 5, quanto o Fólium está te ajudando? <span className="suave">(opcional)</span></legend>
-          <div className="opcoes feedback-notas">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <label key={n} className="opcao">
-                <input type="radio" name="nota" checked={nota === n} onChange={() => setNota(n)} />
-                {n}
-              </label>
-            ))}
-          </div>
-        </fieldset>
 
         {erro && <p className="erro" role="alert" style={{ margin: 0 }}>{erro}</p>}
         <button type="submit" className="botao botao-verde" disabled={estado === "enviando"}>
@@ -110,7 +98,10 @@ export function FormFeedback() {
       </form>
 
       <aside className="cartao bloco feedback-lado">
-        <h2 className="h-pequeno">Primeira vez por aqui?</h2>
+        <h2 className="h-pequeno">Quer dar uma nota?</h2>
+        <p className="suave">A pesquisa rápida leva 1 minuto e ajuda a equipe a saber o que está funcionando.</p>
+        <button type="button" className="botao botao-contorno" onClick={irParaPesquisa}>Responder a pesquisa</button>
+        <h2 className="h-pequeno" style={{ marginTop: 24 }}>Primeira vez por aqui?</h2>
         <p className="suave">O tour mostra em poucos passos onde fica cada coisa no Fólium.</p>
         <button type="button" className="botao botao-contorno" onClick={reverTour}>Ver o tour de novo</button>
         <h2 className="h-pequeno" style={{ marginTop: 24 }}>Quer denunciar alguém?</h2>

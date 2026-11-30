@@ -5,10 +5,14 @@ import { FotoEnquadrada } from "@/components/FotoEnquadrada";
 import { LinkSeguro } from "@/lib/arquivos";
 import { GaleriaObra } from "@/components/GaleriaObra";
 import { SeloVerificado } from "@/components/Logo";
+import { SeloCompleto } from "@/components/SeloCompleto";
+import { portfolioCompleto } from "@/lib/completude";
 import { SalvarTalento } from "./SalvarTalento";
 import { CopiarLink } from "@/components/CopiarLink";
 import { DenunciarPerfil } from "@/components/seguranca/DenunciarAntes";
 import { BotaoPdf } from "@/components/BotaoPdf";
+import { CabecalhoPdf, LinkNoPdf } from "@/components/PdfPortfolio";
+import { caminhoCurto } from "@/lib/link-curto";
 import { AbasObras } from "@/components/AbasObras";
 import type { Avaliacao } from "@/lib/conteudo";
 import { MINIMO_PARA_MEDIA, ROTULO_CRITERIO, mediasPorCriterio } from "@/lib/seguranca-dados";
@@ -19,11 +23,11 @@ import { detalhesCurso, etapaCurso, formatarMes, formatarPeriodo } from "@/lib/f
  * (object-fit: contain, nunca recortadas), em carrossel quando há mais de uma,
  * e legenda abaixo com tipo, título e créditos.
  */
-function Obra({ t, destaque = false }: { t: Trabalho; destaque?: boolean }) {
+function Obra({ t, destaque = false, classe }: { t: Trabalho; destaque?: boolean; classe?: string }) {
   const meta = [t.tipo, t.cliente, t.ano].filter(Boolean).join(" · ");
   const imagens = [t.imagem, ...(t.galeria ?? [])].filter((x): x is string => !!x);
   return (
-    <figure className={destaque ? "obra obra-destaque" : "obra"}>
+    <figure className={[destaque ? "obra obra-destaque" : "obra", classe].filter(Boolean).join(" ")}>
       <GaleriaObra imagens={imagens} titulo={t.titulo} tipo={t.tipo} cor={t.cor} destaque={destaque} />
       <figcaption className="obra-legenda">
         {meta && <span className="obra-meta">{meta}</span>}
@@ -52,7 +56,7 @@ function Obra({ t, destaque = false }: { t: Trabalho; destaque?: boolean }) {
 }
 
 /** Página pública do portfólio, usada pelos exemplos e pelos perfis do banco. */
-export function PerfilVista({ aluno, avaliacoes = [], acoes }: { aluno: Aluno; avaliacoes?: Avaliacao[]; acoes?: React.ReactNode }) {
+export function PerfilVista({ aluno, avaliacoes = [], acoes, voltar = false }: { aluno: Aluno; avaliacoes?: Avaliacao[]; acoes?: React.ReactNode; /** Mostra "Voltar para talentos" mesmo sem conta (vitrine aberta). */ voltar?: boolean }) {
   const publico = !!aluno.publico;
   const primeiroNome = aluno.nome.split(" ")[0];
   const mensagem = encodeURIComponent(`Olá, ${primeiroNome}! Vi seu portfólio no Fólium e gostaria de conversar sobre um trabalho.`);
@@ -65,7 +69,9 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes }: { aluno: Aluno; a
   const [destaque, ...demais] = aluno.trabalhos;
   // Aba Collabs, como no Instagram: os trabalhos do próprio aluno em que ele marcou colegas
   // e os de colegas em que ele aceitou o convite.
-  const collabs = [...aluno.trabalhos.filter((t) => t.coautores && t.coautores.length > 0), ...(aluno.collabs ?? [])];
+  const meusCollabs = aluno.trabalhos.filter((t) => t.coautores && t.coautores.length > 0);
+  const collabsDeColegas = aluno.collabs ?? [];
+  const collabs = [...meusCollabs, ...collabsDeColegas];
 
   // Ficha técnica: cada bloco ganha um rótulo editorial numerado, sem painéis novos.
   let n = 0;
@@ -73,7 +79,8 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes }: { aluno: Aluno; a
 
   return (
     <div className="container perfil">
-      {!publico && (
+      <CabecalhoPdf />
+      {(!publico || voltar) && (
         <p className="perfil-voltar">
           <Link href="/talentos" className="suave">← Voltar para talentos</Link>
         </p>
@@ -106,7 +113,10 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes }: { aluno: Aluno; a
             <div className="perfil-bio-bloco">
               <p className="titulo-ola" aria-hidden="true">Olá</p>
               <p className="perfil-bio">{aluno.bio}</p>
-              <SeloVerificado />
+              <span className="perfil-selos">
+                <SeloVerificado />
+                {aluno.real && portfolioCompleto(aluno) && <SeloCompleto />}
+              </span>
             </div>
           </div>
         </header>
@@ -163,13 +173,14 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes }: { aluno: Aluno; a
             )}
             <SalvarTalento slug={aluno.slug} />
             <div className="compartilhar">
-              <CopiarLink />
+              <CopiarLink url={aluno.real ? caminhoCurto(aluno.slug) : undefined} />
             </div>
             <DenunciarPerfil alunoId={aluno.id} slug={aluno.slug} nome={aluno.nome} />
             </>
           )}
           {acoes}
-          <BotaoPdf />
+          <BotaoPdf nome={aluno.nome} />
+          <LinkNoPdf aluno={aluno} />
         </aside>
 
         <div className="perfil-corpo">
@@ -177,6 +188,7 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes }: { aluno: Aluno; a
             <AbasObras
               nObras={aluno.trabalhos.length}
               nCollabs={collabs.length}
+              nCollabsColegas={collabsDeColegas.length}
               obras={
                 destaque && (
                   <>
@@ -192,9 +204,13 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes }: { aluno: Aluno; a
                 )
               }
               collabs={
-                <div className="obras-grade">
-                  {collabs.map((t, i) => (
-                    <Obra key={`c${i}-${t.titulo}`} t={t} />
+                // No PDF os collabs do próprio aluno já saem em "Obras": aqui ficam só os de colegas.
+                <div className={collabsDeColegas.length ? "obras-grade" : "obras-grade so-tela"}>
+                  {meusCollabs.map((t, i) => (
+                    <Obra key={`c${i}-${t.titulo}`} t={t} classe="so-tela" />
+                  ))}
+                  {collabsDeColegas.map((t, i) => (
+                    <Obra key={`cc${i}-${t.titulo}`} t={t} />
                   ))}
                 </div>
               }

@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   // Só para a prévia: serve os arquivos internos em /a/_next (o host da prévia não aceita pastas que começam com "_").
   assetPrefix: process.env.PREVIA ? "/a" : undefined,
+  // Link curto do portfólio (/p/<endereço>). Em produção quem faz isso é o vercel.json;
+  // aqui vale só para o "npm run dev" (o export estático não usa rewrites).
+  ...(process.env.NODE_ENV === "development"
+    ? { rewrites: async () => [{ source: "/p/:slug/", destination: "/perfil/" }] }
+    : {}),
 };
 
 export default nextConfig;

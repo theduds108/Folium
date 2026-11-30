@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Area, SeloPlano, TravaPremium } from "@/components/Area";
 import { CartaoAluno } from "@/components/CartaoAluno";
+import { ConvitePesquisa } from "@/components/ConvitePesquisa";
 import { ALUNOS_VITRINE, type Aluno } from "@/lib/data";
 import { RECURSOS, salvarDadosConta, type Conta } from "@/lib/conta";
 import { listarAlunosReais, listarSalvos, minhasVagas, type MinhaVaga } from "@/lib/repositorio";
@@ -87,6 +88,8 @@ function PainelContratante({ conta, premium }: { conta: Conta; premium: boolean 
           <span className="suave">{premium ? "A edição desta semana já saiu." : "Talentos em alta e quanto pagar. Premium."}</span>
         </Link>
       </nav>
+
+      <ConvitePesquisa />
 
       <div className="painel-grade">
         <section className="cartao bloco painel-secao" aria-labelledby="titulo-vagas">

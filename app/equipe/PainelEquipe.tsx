@@ -7,6 +7,7 @@ import { formatarData } from "@/lib/formato";
 import {
   equipeAprovarContratante,
   equipeDados,
+  equipeExcluirFeedback,
   equipeMudarPlano,
   equipeMudarVaga,
   equipeResolverDenuncia,
@@ -18,13 +19,15 @@ import {
 } from "@/lib/negocios";
 import { atrasada, equipeOcorrencias, type HistoricoOcorrencia, type Ocorrencia } from "@/lib/seguranca";
 import { SegurancaEquipe } from "./SegurancaEquipe";
+import { MetricasEquipe } from "./MetricasEquipe";
+import { PesquisaEquipe } from "./PesquisaEquipe";
 
 type Dados = {
   vagas: VagaEquipe[]; denuncias: DenunciaEquipe[]; feedbacks: FeedbackEquipe[]; contas: ContaEquipe[];
   /** null = SQL de segurança (12/11 à tarde) ainda não rodado. */
   ocorrencias: Ocorrencia[] | null; historico: HistoricoOcorrencia[];
 };
-type Aba = "seguranca" | "vagas" | "contratantes" | "denuncias" | "feedbacks" | "planos";
+type Aba = "metricas" | "seguranca" | "vagas" | "contratantes" | "denuncias" | "feedbacks" | "pesquisa" | "planos";
 
 const dia = (iso: string) => formatarData(iso.slice(0, 10));
 
@@ -39,6 +42,8 @@ export function PainelEquipe() {
   const [aba, setAba] = useState<Aba | null>(null);
   const [versao, setVersao] = useState(0);
   const [aviso, setAviso] = useState("");
+  /** Feedback com a pergunta "Excluir?" aberta no próprio cartão. */
+  const [excluindo, setExcluindo] = useState<string | null>(null);
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
 
   useEffect(() => {
@@ -95,17 +100,19 @@ export function PainelEquipe() {
   const segurancaUrgente = segurancaAbertas.some((o) => o.urgente || atrasada(o));
   const abaAtual: Aba = aba ?? "vagas";
   const ABAS: { id: Aba; rotulo: string; n?: number }[] = [
+    { id: "metricas", rotulo: "Métricas" },
     { id: "seguranca", rotulo: segurancaUrgente ? "Segurança ⚠" : "Segurança", n: segurancaAbertas.length },
     { id: "vagas", rotulo: "Vagas", n: pendentes.length },
     { id: "contratantes", rotulo: "Contratantes", n: emAnalise.length },
     { id: "denuncias", rotulo: "Perfis e vagas denunciados", n: abertas.length },
     { id: "feedbacks", rotulo: "Feedbacks" },
+    { id: "pesquisa", rotulo: "Pesquisa de satisfação" },
     { id: "planos", rotulo: "Planos", n: pedidos.length },
   ];
 
   return (
     <div className="container pagina equipe">
-      <CabecalhoArquivo rotulo="Só a equipe vê" titulo="Painel da equipe" descricao="Responder pedidos de ajuda e denúncias, aprovar vagas e contratantes, ler feedbacks e liberar o Premium." />
+      <CabecalhoArquivo rotulo="Só a equipe vê" titulo="Painel da equipe" descricao="Responder pedidos de ajuda e denúncias, aprovar vagas e contratantes, ler feedbacks e a pesquisa de satisfação, e liberar o Premium." />
       {erro && (
         <p className="erro" role="alert">{erro} <button type="button" className="link-texto" onClick={recarregar}>Tentar de novo</button></p>
       )}
@@ -119,6 +126,10 @@ export function PainelEquipe() {
       <p className="visualmente-oculto" role="status" aria-live="polite">{aviso}</p>
       {aviso && <p className="aviso" role="status">{aviso}</p>}
       {!dados && !erro && <p className="suave">Carregando…</p>}
+
+      {dados && abaAtual === "metricas" && <MetricasEquipe />}
+
+      {dados && abaAtual === "pesquisa" && <PesquisaEquipe />}
 
       {dados && abaAtual === "seguranca" && (
         <SegurancaEquipe ocorrencias={dados.ocorrencias} historico={dados.historico} contas={dados.contas} fazer={fazer} />
@@ -231,6 +242,29 @@ export function PainelEquipe() {
                 <span className="suave">{dia(f.criado_em)}{f.nota ? ` · nota ${f.nota}` : ""}{f.pagina ? ` · ${f.pagina}` : ""}</span>
               </div>
               <p className="equipe-texto">{f.mensagem}</p>
+              {excluindo === f.id ? (
+                <div className="equipe-confirmar" role="group" aria-label="Confirmar exclusão">
+                  <p>Excluir este feedback? Ele some do painel e do banco, e não dá para desfazer.</p>
+                  <div className="combinado-acoes">
+                    <button
+                      type="button"
+                      className="botao botao-perigo botao-pequeno"
+                      onClick={() => { setExcluindo(null); fazer(() => equipeExcluirFeedback(f.id), "Feedback excluído."); }}
+                    >
+                      Sim, excluir
+                    </button>
+                    <button type="button" className="botao botao-contorno botao-pequeno" onClick={() => setExcluindo(null)} autoFocus>
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="combinado-acoes">
+                  <button type="button" className="botao botao-contorno botao-perigo botao-pequeno" onClick={() => setExcluindo(f.id)}>
+                    Excluir
+                  </button>
+                </div>
+              )}
             </article>
           ))}
         </section>
