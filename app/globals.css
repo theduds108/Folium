@@ -3935,15 +3935,15 @@ html { scroll-padding-top: 84px; }
 .metricas-totais dd { margin: 0; font-size: var(--t-grande); line-height: 1; font-weight: var(--peso-forte); color: var(--verde-musgo); }
 .metricas-totais span { font-size: var(--t-pequeno); }
 .metricas-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
-.metrica-cartao { display: grid; gap: 8px; align-content: start; }
+.metrica-cartao { display: grid; gap: 8px; align-content: start; padding: 24px 24px 20px; }
 .metrica-cartao h2 { font-size: var(--t-medio); margin: 0; }
 .metrica-cartao p { margin: 0; }
-.metrica-barras { display: flex; align-items: stretch; gap: 4px; height: 190px; margin-top: 8px; }
+.metrica-barras { display: flex; align-items: stretch; gap: 4px; height: 200px; margin-top: 20px; padding: 0 2px; }
 .metrica-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; position: relative; }
 .metrica-barra { width: 100%; max-width: 34px; background: var(--verde-musgo); border-radius: 4px 4px 0 0; min-height: 2px; }
 .metrica-valor { font-size: var(--t-pequeno); font-weight: var(--peso-forte); color: var(--cobre-texto); min-height: 1.2em; }
 .metrica-semana { font-size: 0.7rem; color: var(--texto-suave); white-space: nowrap; }
-@media (max-width: 560px) { .metrica-semana { writing-mode: vertical-rl; transform: rotate(180deg); } }
+@media (max-width: 560px) { .metrica-cartao { padding: 18px 14px 16px; } .metrica-semana { writing-mode: vertical-rl; transform: rotate(180deg); } }
 @media print { .aba-equipe, .abas-equipe, .metricas-periodo { display: none; } }
 
 /* Compatibilidade aluno × vaga: selo com nota e o "por que combina" à mostra. */
