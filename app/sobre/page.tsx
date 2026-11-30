@@ -187,6 +187,9 @@ export default function Sobre() {
           <span className="sb-quem">Próximos campi, a médio prazo</span>
           {EXPANSAO.join("  ·  ")}
         </p>
+        <p className="sb-expansao">
+          <Link href="/parcerias">Sua instituição quer ser parceira? Veja como funciona →</Link>
+        </p>
       </section>
 
       <section className="sb-fecho" aria-labelledby="sb-equipe">

@@ -32,6 +32,7 @@ export const PAGINAS_PUBLICAS: { caminho: string; prioridade: number }[] = [
   { caminho: "/sobre/", prioridade: 0.8 },
   { caminho: "/guia/", prioridade: 0.8 },
   { caminho: "/planos/", prioridade: 0.7 },
+  { caminho: "/parcerias/", prioridade: 0.7 },
   { caminho: "/instalar/", prioridade: 0.5 },
   { caminho: "/conduta/", prioridade: 0.4 },
   { caminho: "/termos/", prioridade: 0.3 },
