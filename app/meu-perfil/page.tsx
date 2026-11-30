@@ -53,6 +53,7 @@ import { mesmoTexto, type DadosCurriculo } from "@/lib/curriculo";
 import { SalvoLottie } from "@/components/animacoes/SalvoLottie";
 import { CampoCoautores } from "@/components/CampoCoautores";
 import { ConvitesCollab } from "@/components/ConvitesCollab";
+import { ConvitePesquisa } from "@/components/ConvitePesquisa";
 import { MedidorCompletude } from "@/components/SeloCompleto";
 import { formacaoPreenchida, itensCompletude, resumoCompletude } from "@/lib/completude";
 
@@ -1297,6 +1298,7 @@ function Editor(props: PropsEditor) {
       <aside className="editor-previa">
         <MedidorCompletude itens={itens} feitos={feitos} total={total} porcento={porcento} completo={completo} aoIr={irPara} />
         {real && <EstatisticasPerfil />}
+        {real && <ConvitePesquisa />}
         <VagasParaVoce perfil={paraVagas(r)} />
         <ConvidarColega />
         <p className="suave" style={{ fontWeight: 600, margin: "20px 0 8px" }}>Prévia do seu cartão</p>

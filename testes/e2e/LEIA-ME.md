@@ -33,4 +33,5 @@ Cada linha sai como `PASS` ou `FAIL`. As capturas de tela ficam em `testes/e2e/c
 | 14-link-curto-pdf | link curto /p/endereço (com e sem link público, endereço antigo), PDF com marca, link curto, QR code e nome do arquivo, sem contatos |
 | 15-selo-completo | medidor do editor (o que falta leva à ficha certa), selo "Portfólio completo" no perfil, no cartão de Talentos e na prévia; link público só confere o que a pessoa vê |
 | 10-seguranca-pessoas | aceite do código de conduta, botão Preciso de ajuda (telefones, pausa, faculdade, contratante não vê), denúncia do contratante, pedido de defesa, decisão e suspensão pela equipe, avaliação por critérios às cegas e resposta |
+| 16-pesquisa-satisfacao | pesquisa de satisfação: convite no editor e no painel ("Agora não"), aluna e contratante respondem, autorização do depoimento (travada sem comentário), equipe vê resumo e publica, depoimento na página inicial só com autorização e some quando a autora retira |
 | 15-vagas-compativeis | cartão "Vagas para você" no painel, nota e motivos transparentes, atualiza ao preencher, mural ordenado por compatibilidade na mesma aba, contratante não vê |

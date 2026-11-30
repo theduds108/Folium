@@ -3200,6 +3200,50 @@ html { scroll-padding-top: 84px; }
 .feedback-notas .opcao { min-width: 48px; justify-content: center; }
 @media (max-width: 860px) { .feedback-grade { grid-template-columns: 1fr; } }
 
+/* Abas da página de feedback: Mensagem | Pesquisa rápida (fichas, não pílulas de SaaS) */
+.feedback-abas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 24px; max-width: 560px; }
+.feedback-aba { display: grid; gap: 2px; text-align: left; padding: 10px 14px; min-height: 56px; border: 1.5px solid var(--linha); border-radius: 12px; background: var(--papel-claro); color: var(--verde-musgo); font: inherit; cursor: pointer; transition: border-color var(--mov-rapido) ease, background-color var(--mov-rapido) ease; }
+.feedback-aba strong { font-size: var(--t-sec); }
+.feedback-aba span { font-size: var(--t-pequeno); color: var(--texto-suave); }
+.feedback-aba.ativa { border-color: var(--verde-musgo); background: var(--creme-papel); box-shadow: inset 0 -3px 0 var(--verde-musgo); }
+.feedback-aba:focus-visible { outline: 3px solid var(--marrom-cobre); outline-offset: 2px; }
+
+/* Pesquisa de satisfação */
+.pesquisa { margin-top: 24px; max-width: 760px; }
+.pesquisa fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.pesquisa legend { font-weight: var(--peso-medio); margin-bottom: 8px; padding: 0; }
+.pesquisa-nps .opcao { position: relative; min-width: 44px; justify-content: center; padding: 8px 10px; }
+.pesquisa-nps .opcao input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pesquisa-nps .opcao:has(input:focus-visible) { outline: 3px solid var(--marrom-cobre); outline-offset: 2px; }
+.pesquisa-nps .opcao:has(input:checked) { background: var(--verde-musgo); border-color: var(--verde-musgo); color: #fff; font-weight: var(--peso-forte); }
+.pesquisa-nps-legenda { display: flex; justify-content: space-between; max-width: 560px; }
+.pesquisa-autorizar { display: grid; gap: 8px; padding: 14px 16px; border: 1.5px dashed var(--linha); border-radius: 12px; background: var(--creme-papel); }
+.pesquisa-autorizar > * { min-width: 0; }
+.pesquisa-autorizar .filtro-check { white-space: normal; align-items: flex-start; line-height: 1.4; }
+.pesquisa-autorizar .filtro-check input { flex-shrink: 0; margin-top: 1px; }
+.pesquisa-autorizar.desligado .filtro-check { opacity: 0.6; }
+.pesquisa-autorizar .ajuda { margin: 0; }
+.pesquisa-feita { max-width: 620px; margin: 24px auto 0; display: grid; justify-items: center; gap: 10px; text-align: center; }
+.pesquisa-feita .trava-acoes { justify-content: center; }
+.pesquisa-depoimento-status { display: grid; justify-items: center; gap: 10px; width: 100%; }
+.pesquisa-depoimento-status p { margin: 0; }
+.pesquisa-citacao { margin: 0; padding: 10px 14px; border-left: 3px solid var(--marrom-cobre); background: var(--papel-claro); text-align: left; font-style: italic; overflow-wrap: anywhere; width: 100%; }
+
+/* Convite para a pesquisa (painel e editor do portfólio) */
+.convite-pesquisa { display: grid; gap: 6px; margin: 16px 0; padding: 14px 16px; border-left: 4px solid var(--verde-musgo); }
+.convite-pesquisa p { margin: 0; }
+.convite-pesquisa-rotulo { font-size: var(--t-micro); font-weight: var(--peso-forte); text-transform: uppercase; letter-spacing: var(--letras-rotulo); color: #94532c; }
+.convite-pesquisa-titulo { font-weight: var(--peso-forte); color: var(--verde-musgo); }
+.convite-pesquisa-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+/* Equipe: resumo da pesquisa */
+.pesquisa-ajudou { padding: 14px 16px; }
+.pesquisa-ajudou h2 { margin: 0; }
+.pesquisa-ajudou ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.pesquisa-ajudou li { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: var(--t-sec); }
+.pesquisa-ajudou-barra { display: block; height: 10px; border-radius: 4px; background: var(--verde-folio); min-width: 4px; }
+@media (max-width: 520px) { .pesquisa-ajudou li { grid-template-columns: 1fr auto; } .pesquisa-ajudou-barra { grid-column: 1 / -1; grid-row: 2; } }
+
 /* ===== Aba fixa de Feedback (lateral direita) ===== */
 .aba-feedback {
   position: fixed;

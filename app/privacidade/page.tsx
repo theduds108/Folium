@@ -117,6 +117,7 @@ export default function Privacidade() {
           <li><strong>Contratante:</strong> nome, empresa, cidade, contato, vagas publicadas e talentos salvos.</li>
           <li><strong>Combinados e avaliações:</strong> propostas entre aluno e contratante (o que foi combinado, prazo e valor) e as notas que um deu ao outro.</li>
           <li><strong>Segurança:</strong> pedidos de ajuda e denúncias (relato, prints, andamento, defesa da outra parte e decisão da equipe), a data em que você aceitou os termos e o código de conduta e, se houver, suspensões.</li>
+          <li><strong>Pesquisa de satisfação:</strong> suas notas e comentários, só para a equipe. O comentário só aparece no site como depoimento se você autorizar, e você pode retirar a autorização quando quiser na página Feedback.</li>
           <li><strong>Uso:</strong> interesses e convites em vagas, feedbacks, tentativas de login erradas e visitas aos portfólios (só a contagem: o aluno vê os totais, nunca quem visitou).</li>
         </ul>
         <p>Não pedimos CPF, RG, endereço, dados de saúde, religião ou qualquer dado sensível. Não coloque esse tipo de informação no portfólio.</p>
@@ -246,7 +247,7 @@ export default function Privacidade() {
         <h2 id="t-excluir">Excluir minha conta</h2>
         <p>
           Apaga para sempre seu login, seu portfólio, trabalhos, fotos, currículo, certificados, talentos salvos, convites,
-          combinados e as avaliações que você recebeu. Vagas, denúncias, pedidos de ajuda, feedbacks e avaliações que você escreveu
+          combinados, as avaliações que você recebeu e suas respostas da pesquisa de satisfação (inclusive depoimentos publicados). Vagas, denúncias, pedidos de ajuda, feedbacks e avaliações que você escreveu
           ficam, mas sem o seu login. Não dá para desfazer: se quiser, baixe seus dados antes.
         </p>
         <ExcluirConta />
