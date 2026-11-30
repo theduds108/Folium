@@ -11,11 +11,14 @@ export function AbasObras({
   collabs,
   nObras,
   nCollabs,
+  nCollabsColegas = nCollabs,
 }: {
   obras: React.ReactNode;
   collabs: React.ReactNode;
   nObras: number;
   nCollabs: number;
+  /** Collabs de colegas (os do próprio aluno já aparecem em Obras). Sem nenhum, o painel não vai para o PDF. */
+  nCollabsColegas?: number;
 }) {
   const id = useId();
   const [aba, setAba] = useState<"obras" | "collabs">(nObras ? "obras" : "collabs");
@@ -55,9 +58,11 @@ export function AbasObras({
         ))}
       </div>
       <div role="tabpanel" id={`${id}-obras`} aria-labelledby={`${id}-obras-aba`} hidden={aba !== "obras"} className="abas-obras-painel">
+        <h2 className="so-impressao abas-obras-titulo-pdf" aria-hidden="true">Obras</h2>
         {nObras ? obras : <p className="suave">Ainda sem obras próprias publicadas.</p>}
       </div>
-      <div role="tabpanel" id={`${id}-collabs`} aria-labelledby={`${id}-collabs-aba`} hidden={aba !== "collabs"} className="abas-obras-painel">
+      <div role="tabpanel" id={`${id}-collabs`} aria-labelledby={`${id}-collabs-aba`} hidden={aba !== "collabs"} className={nCollabsColegas === 0 ? "abas-obras-painel so-tela" : "abas-obras-painel"}>
+        <h2 className="so-impressao abas-obras-titulo-pdf" aria-hidden="true">Collabs</h2>
         <p className="anotacao-ficha abas-obras-dica">Trabalhos feitos com colegas. Cada um mostra o que esta pessoa fez.</p>
         {collabs}
       </div>

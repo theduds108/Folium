@@ -21,11 +21,11 @@ import { detalhesCurso, etapaCurso, formatarMes, formatarPeriodo } from "@/lib/f
  * (object-fit: contain, nunca recortadas), em carrossel quando há mais de uma,
  * e legenda abaixo com tipo, título e créditos.
  */
-function Obra({ t, destaque = false }: { t: Trabalho; destaque?: boolean }) {
+function Obra({ t, destaque = false, classe }: { t: Trabalho; destaque?: boolean; classe?: string }) {
   const meta = [t.tipo, t.cliente, t.ano].filter(Boolean).join(" · ");
   const imagens = [t.imagem, ...(t.galeria ?? [])].filter((x): x is string => !!x);
   return (
-    <figure className={destaque ? "obra obra-destaque" : "obra"}>
+    <figure className={[destaque ? "obra obra-destaque" : "obra", classe].filter(Boolean).join(" ")}>
       <GaleriaObra imagens={imagens} titulo={t.titulo} tipo={t.tipo} cor={t.cor} destaque={destaque} />
       <figcaption className="obra-legenda">
         {meta && <span className="obra-meta">{meta}</span>}
@@ -67,7 +67,9 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes, voltar = false }: {
   const [destaque, ...demais] = aluno.trabalhos;
   // Aba Collabs, como no Instagram: os trabalhos do próprio aluno em que ele marcou colegas
   // e os de colegas em que ele aceitou o convite.
-  const collabs = [...aluno.trabalhos.filter((t) => t.coautores && t.coautores.length > 0), ...(aluno.collabs ?? [])];
+  const meusCollabs = aluno.trabalhos.filter((t) => t.coautores && t.coautores.length > 0);
+  const collabsDeColegas = aluno.collabs ?? [];
+  const collabs = [...meusCollabs, ...collabsDeColegas];
 
   // Ficha técnica: cada bloco ganha um rótulo editorial numerado, sem painéis novos.
   let n = 0;
@@ -181,6 +183,7 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes, voltar = false }: {
             <AbasObras
               nObras={aluno.trabalhos.length}
               nCollabs={collabs.length}
+              nCollabsColegas={collabsDeColegas.length}
               obras={
                 destaque && (
                   <>
@@ -196,9 +199,13 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes, voltar = false }: {
                 )
               }
               collabs={
-                <div className="obras-grade">
-                  {collabs.map((t, i) => (
-                    <Obra key={`c${i}-${t.titulo}`} t={t} />
+                // No PDF os collabs do próprio aluno já saem em "Obras": aqui ficam só os de colegas.
+                <div className={collabsDeColegas.length ? "obras-grade" : "obras-grade so-tela"}>
+                  {meusCollabs.map((t, i) => (
+                    <Obra key={`c${i}-${t.titulo}`} t={t} classe="so-tela" />
+                  ))}
+                  {collabsDeColegas.map((t, i) => (
+                    <Obra key={`cc${i}-${t.titulo}`} t={t} />
                   ))}
                 </div>
               }
