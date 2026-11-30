@@ -3573,7 +3573,29 @@ html { scroll-padding-top: 84px; }
   .obra, .linha-tempo li, .avaliacao { break-inside: avoid; }
   .revelar, .revelar-grupo > * { opacity: 1 !important; transform: none !important; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.8em; color: #555; word-break: break-all; }
+
+  /* PDF do portfólio: faixa com a marca, link curto + QR no lugar dos botões, galerias paradas */
+  @page { @bottom-right { content: "Fólium · " counter(page) "/" counter(pages); font-family: sans-serif; font-size: 8pt; color: #6b6b5e; } }
+  .so-impressao { display: block !important; }
+  .perfil-publico-aviso, .galeria-seta, .galeria-contador, .galeria-pontos, .selo-verificado-botao { display: none !important; }
+  .perfil h2, .secao-titulo, .perfil-secao > h2 { break-after: avoid; page-break-after: avoid; }
+  .perfil-secao { break-inside: auto; }
+  .galeria-trilho { overflow: hidden !important; }
+  .pdf-link { display: flex !important; }
+  .perfil-contato { display: grid; gap: 8px; }
 }
+.so-impressao { display: none; }
+.pdf-cabecalho { justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 10px; margin-bottom: 16px; border-bottom: 2px solid var(--verde-musgo); }
+@media print { .pdf-cabecalho { display: flex !important; } }
+.pdf-marca { font-size: 1.5rem; }
+.pdf-cabecalho-selo { font-family: var(--fonte-titulo), sans-serif; font-size: var(--t-micro); letter-spacing: var(--letras-rotulo); text-transform: uppercase; color: var(--verde-musgo); }
+.pdf-link { align-items: center; gap: 14px; padding-top: 10px; margin-top: 4px; border-top: 1px dashed var(--linha); break-inside: avoid; }
+.pdf-qr { flex: none; }
+.pdf-link-url { margin: 2px 0 0; font-weight: var(--peso-forte); color: var(--verde-musgo); overflow-wrap: anywhere; }
+.pdf-link-ajuda { margin: 2px 0 0; font-size: var(--t-pequeno); color: var(--texto-suave); }
+.galeria-miniaturas { margin-top: 6px; }
+@media print { .galeria-miniaturas { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 6px; } }
+.galeria-miniaturas img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; background: var(--creme-papel); border: 1px solid var(--linha); border-radius: 4px; }
 
 /* Convites (mural do aluno) e ações do contratante no portfólio */
 .convites { display: grid; gap: 10px; padding: 18px 20px; margin-bottom: 20px; border-left: 4px solid var(--marrom-cobre); }
