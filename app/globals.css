@@ -4130,6 +4130,8 @@ html { scroll-padding-top: 84px; }
   .conversa-voltar { display: inline-block; }
   .conversa-form { flex-direction: column; align-items: stretch; }
   .balao { max-width: 92%; }
+}
+
 /* Estágios: termo modelo, assinaturas e horas */
 .estagio-assinaturas, .estagio-horas-lista { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
 .estagio-horas h3 { font-size: var(--t-tit-p); margin: 14px 0 6px; }

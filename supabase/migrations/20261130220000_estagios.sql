@@ -15,7 +15,7 @@
 --   estágio não obrigatório exige bolsa e auxílio-transporte; seguro contra acidentes pessoais.
 --
 -- Depende das migrações de 11/11 (combinados), 12/11 (barrar_suspensa, exigir_termos) e
--- 30/11 (pesquisa de satisfação: exportar_meus_dados com a linha das pesquisas).
+-- 30/11 (mensagens: exportar_meus_dados com conversas). Rode a de mensagens ANTES desta.
 
 -- 1. Estágios ----------------------------------------------------------------------------------------
 
@@ -217,7 +217,7 @@ revoke all on function public.confirmar_horas(uuid, boolean) from public, anon;
 grant execute on function public.confirmar_horas(uuid, boolean) to authenticated;
 
 -- 3. LGPD: a cópia dos dados passa a incluir os estágios e as horas -----------------------------------
--- (Mesma função de 20261130180000_pesquisa_satisfacao.sql, com as linhas 'estagios' e 'horas_de_estagio' a mais.)
+-- (Mesma função de 20261130210000_mensagens.sql, com as linhas 'estagios' e 'horas_de_estagio' a mais.)
 create or replace function public.exportar_meus_dados()
 returns jsonb
 language plpgsql
@@ -259,6 +259,16 @@ begin
     'denuncias_e_pedidos_de_ajuda_que_enviei', coalesce((select jsonb_agg(to_jsonb(oc) - 'alvo_id') from public.ocorrencias oc where oc.autor_id = v_uid), '[]'::jsonb),
     'feedbacks', coalesce((select jsonb_agg(to_jsonb(f)) from public.feedbacks f where f.autor_id = v_uid), '[]'::jsonb),
     'pesquisas_de_satisfacao', coalesce((select jsonb_agg(to_jsonb(ps) order by ps.criado_em) from public.pesquisas_satisfacao ps where ps.autor_id = v_uid), '[]'::jsonb),
+    'conversas', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'conversa_id', c.id, 'criada_em', c.criada_em,
+               'mensagens', coalesce((select jsonb_agg(jsonb_build_object(
+                                 'de', case when m.autor_id = v_uid then 'você' else 'a outra pessoa' end,
+                                 'texto', m.texto, 'em', m.criada_em) order by m.criada_em, m.id)
+                               from public.mensagens m where m.conversa_id = c.id), '[]'::jsonb))
+             order by c.criada_em)
+        from public.conversas c where v_uid in (c.contratante_id, c.aluno_id)), '[]'::jsonb),
+    'pessoas_que_bloqueei', (select count(*) from public.bloqueios b where b.quem_id = v_uid),
     'visitas_ao_portfolio', jsonb_build_object(
       'total', (select count(*) from public.visitas_perfil vp where vp.perfil_id = v_uid),
       'observacao', 'Guardamos só a contagem por dia. Ninguém vê quem visitou.')
@@ -267,6 +277,5 @@ begin
   return v;
 end;
 $$;
-
 revoke all on function public.exportar_meus_dados() from public, anon;
 grant execute on function public.exportar_meus_dados() to authenticated;

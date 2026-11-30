@@ -140,6 +140,28 @@ const server = http.createServer((req, res) => {
         if (body.p_aceitar) { db.interesses ??= []; if (!db.interesses.some((i) => i.oportunidade_id === c.oportunidade_id && i.perfil_id === c.perfil_id)) db.interesses.push({ oportunidade_id: c.oportunidade_id, perfil_id: c.perfil_id }); }
         return send(res, 200, null);
       }
+      if (fn === "mudar_estagio") {
+        const me = who(req); const e = (db.estagios || []).find((x) => x.id === body.p_id);
+        if (!e || !me || ![e.perfil_id, e.contratante_id].includes(me.id)) return send(res, 404, { code: "P0002", message: "Estágio não encontrado" });
+        const a = body.p_acao, aluno = me.id === e.perfil_id, ativo = e.status === "aceito", agora = new Date().toISOString();
+        if (a === "aceitar" && e.status === "proposto" && aluno) { e.status = "aceito"; e.aceito_em = agora; }
+        else if (a === "recusar" && e.status === "proposto" && aluno) e.status = "recusado";
+        else if (a === "cancelar" && e.status === "proposto" && !aluno) e.status = "cancelado";
+        else if (a === "encerrar" && ativo) { e.status = "encerrado"; e.encerrado_em = agora; }
+        else if (a === "relatorio" && ativo && !aluno) e.relatorio_em = agora;
+        else if (a === "assinei" && ativo) e[aluno ? "termo_aluno_em" : "termo_empresa_em"] = agora;
+        else if (a === "desfazer_assinatura" && ativo) e[aluno ? "termo_aluno_em" : "termo_empresa_em"] = null;
+        else if (a === "faculdade_assinou" && ativo) e.termo_instituicao_em = agora;
+        else if (a === "desfazer_faculdade" && ativo) e.termo_instituicao_em = null;
+        else return send(res, 400, { code: "P0001", message: "Essa mudança não é possível agora" });
+        return send(res, 200, e.status);
+      }
+      if (fn === "confirmar_horas") {
+        const me = who(req); const h = (db.estagio_horas || []).find((x) => x.id === body.p_id);
+        const e = h && (db.estagios || []).find((x) => x.id === h.estagio_id);
+        if (!e || !me || e.contratante_id !== me.id) return send(res, 404, { code: "P0002", message: "Semana não encontrada" });
+        h.confirmado_em = body.p_confirmar ? new Date().toISOString() : null; return send(res, 200, null);
+      }
       if (fn === "mudar_combinado") {
         const me = who(req); const c = (db.combinados || []).find((x) => x.id === body.p_id);
         if (!c || !me || ![c.perfil_id, c.contratante_id].includes(me.id)) return send(res, 404, { code: "P0002", message: "Combinado não encontrado" });
@@ -310,6 +332,8 @@ const server = http.createServer((req, res) => {
         Object.assign(b, { tipo_conta: conta.tipo, publicado_em: null, criado_em: new Date().toISOString(), comentario: (b.comentario || "").trim() });
         if (!b.comentario) b.autoriza_depoimento = false;
       }
+      if (req.method === "POST" && t === "estagios") { const me = who(req); const conta = me && (db.contas || []).find((c) => c.id === me.id); for (const b of (Array.isArray(body) ? body : [body])) { if (!me || !conta || conta.tipo !== "contratante") return send(res, 403, { code: "42501", message: "new row violates row-level security policy" }); Object.assign(b, { contratante_id: me.id, contratante_nome: conta.empresa || "Empresa", status: "proposto", criado_em: new Date().toISOString(), termo_aluno_em: null, termo_empresa_em: null, termo_instituicao_em: null, relatorio_em: null, aceito_em: null, encerrado_em: null }); } }
+      if (req.method === "POST" && t === "estagio_horas") { const b = Array.isArray(body) ? body[0] : body; if (rows.some((r) => r.estagio_id === b.estagio_id && r.semana === b.semana)) return send(res, 409, { code: "23505", message: "duplicate key" }); Object.assign(b, { criado_em: new Date().toISOString(), confirmado_em: null }); }
       if (req.method === "POST" && (t === "convites" || t === "combinados" || t === "avaliacoes")) { const me = who(req); for (const b of (Array.isArray(body) ? body : [body])) { if (t === "avaliacoes") { b.autor_id = me && me.id; b.autor_nome = ((db.contas || []).find((c) => c.id === b.autor_id) || {}).empresa || ((db.perfis || []).find((p) => p.id === b.autor_id) || {}).nome || "Usuário"; b.criado_em = new Date().toISOString(); } else { b.contratante_id = me && me.id; b.status = t === "convites" ? "enviado" : "proposto"; b.criado_em = new Date().toISOString(); if (t === "combinados") b.contratante_nome = ((db.contas || []).find((c) => c.id === b.contratante_id) || {}).empresa || "Contratante"; } } }
       if (req.method === "POST") { const novos = (Array.isArray(body) ? body : [body]).map((b) => { const oc = url.searchParams.get("on_conflict") || "id"; const ex = rows.find((r) => b[oc] !== undefined && r[oc] === b[oc]); if (ex) { if ((req.headers.prefer || "").includes("merge-duplicates")) { Object.assign(ex, b); return ex; } return null; } const n = { ...(DEFAULTS[t] || {}), id: b.id ?? crypto.randomUUID(), ...b }; rows.push(n); return n; }); if (novos.includes(null)) return send(res, 409, { code: "23505", message: "duplicate key" }); return (req.headers.prefer || "").includes("return=representation") ? volta(novos) : send(res, 201); }
       if (req.method === "PATCH") { const alvo = rows.filter((r) => casa(r, f)); alvo.forEach((r) => Object.assign(r, body)); return (req.headers.prefer || "").includes("return=representation") ? volta(alvo) : send(res, 204); }
