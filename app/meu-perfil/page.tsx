@@ -3,6 +3,8 @@
 import { ConvidarColega } from "@/components/ConvidarColega";
 import { CopiarLinkPublico } from "@/components/CopiarLinkPublico";
 import { EstatisticasPerfil } from "@/components/EstatisticasPerfil";
+import { VagasParaVoce } from "@/components/VagasParaVoce";
+import type { PerfilParaVagas } from "@/lib/compatibilidade";
 import { lembrarMeuPortfolio } from "@/lib/negocios";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -221,6 +223,17 @@ function paraAluno(r: Rascunho): Aluno {
     email: r.emailContato,
     foto: r.foto || undefined,
     trabalhos: r.trabalhos.map((t, i) => ({ ...t, imagem: t.imagem || undefined, cor: CORES[i % CORES.length]! })),
+  };
+}
+
+/** O que a recomendação de vagas usa do rascunho (o que está na tela, mesmo antes de salvar). */
+function paraVagas(r: Rascunho): PerfilParaVagas {
+  return {
+    curso: r.curso,
+    servicos: r.servicos,
+    habilidades: r.habilidades.split(",").map((h) => h.trim()).filter(Boolean),
+    tiposVaga: r.tiposVaga,
+    cidade: r.cidade,
   };
 }
 
@@ -1298,6 +1311,7 @@ function Editor(props: PropsEditor) {
           )}
         </div>
         {real && <EstatisticasPerfil />}
+        <VagasParaVoce perfil={paraVagas(r)} />
         <ConvidarColega />
         <p className="suave" style={{ fontWeight: 600, margin: "20px 0 8px" }}>Prévia do seu cartão</p>
         <div style={{ maxWidth: 360, pointerEvents: "none" }}>

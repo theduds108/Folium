@@ -3833,6 +3833,39 @@ html { scroll-padding-top: 84px; }
 @media (max-width: 560px) { .metrica-semana { writing-mode: vertical-rl; transform: rotate(180deg); } }
 @media print { .aba-equipe, .abas-equipe, .metricas-periodo { display: none; } }
 
+/* Compatibilidade aluno × vaga: selo com nota e o "por que combina" à mostra. */
+.compat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--t-pequeno);
+  font-weight: var(--peso-medio);
+  line-height: 1.3;
+  border: 1.5px solid currentColor;
+  white-space: nowrap;
+}
+.compat strong { font-weight: var(--peso-forte); }
+.compat-alta { background: var(--verde-folio-escuro); border-color: var(--verde-folio-escuro); color: #fff; }
+.compat-media { color: var(--verde-folio-escuro); background: var(--papel-claro); }
+.compat-baixa { color: var(--cobre-texto); background: var(--papel-claro); border-style: dashed; }
+.compat-nenhuma { color: var(--texto-suave); border-style: dotted; }
+.compat-motivos { margin: 0; padding-left: 18px; font-size: var(--t-pequeno); color: var(--verde-musgo); line-height: 1.45; }
+.compat-motivos li + li { margin-top: 2px; }
+.vaga-compat { display: grid; gap: 6px; justify-items: start; padding: 10px 12px; border-radius: 10px; background: var(--creme-papel); border: 1px solid var(--linha); }
+
+.vagas-para-voce { display: grid; gap: 12px; margin-top: 14px; padding: 20px; }
+.vagas-para-voce > strong { font-size: var(--t-medio); }
+.vagas-para-voce > p { margin: 0; }
+.vagas-para-voce .ajuda { line-height: 1.55; }
+.vagas-para-voce-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.vagas-para-voce-lista li { display: grid; gap: 4px; border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; background: var(--creme-papel); min-width: 0; }
+.vagas-para-voce-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vagas-para-voce-tipo { font-family: var(--fonte-titulo), sans-serif; font-size: var(--t-micro); letter-spacing: var(--letras-rotulo); text-transform: uppercase; color: var(--texto-suave); }
+.vagas-para-voce-titulo { font-weight: var(--peso-forte); color: var(--verde-musgo); overflow-wrap: anywhere; }
+.vagas-para-voce-empresa { font-size: var(--t-pequeno); }
+
 /* ===========================================================
    Parcerias (/parcerias): página para faculdades e instituições.
    Reaproveita a base da página Sobre (.sb-*) e acrescenta o resumo
