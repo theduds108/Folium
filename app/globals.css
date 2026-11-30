@@ -3259,12 +3259,38 @@ html { scroll-padding-top: 84px; }
 .convite-pesquisa-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 
 /* Equipe: resumo da pesquisa */
-.pesquisa-ajudou { padding: 14px 16px; }
-.pesquisa-ajudou h2 { margin: 0; }
-.pesquisa-ajudou ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
-.pesquisa-ajudou li { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: var(--t-sec); }
-.pesquisa-ajudou-barra { display: block; height: 10px; border-radius: 4px; background: var(--verde-folio); min-width: 4px; }
-@media (max-width: 520px) { .pesquisa-ajudou li { grid-template-columns: 1fr auto; } .pesquisa-ajudou-barra { grid-column: 1 / -1; grid-row: 2; } }
+/* Equipe: aba Pesquisa de satisfação (mesma linguagem das Métricas: papel, fios finos, número grande) */
+.pesquisa-equipe { gap: 20px; width: 100%; flex: 1 1 100%; }
+.pesquisa-nota { display: grid; gap: 6px; padding: 14px 18px; border-left: 4px solid var(--marrom-cobre); background: var(--creme-papel); border-radius: 0 12px 12px 0; font-size: var(--t-sec); color: var(--texto-suave); }
+.pesquisa-nota strong { font-size: var(--t-micro); text-transform: uppercase; letter-spacing: var(--letras-rotulo); color: #94532c; }
+.pesquisa-nota ul { margin: 0; padding-left: 1.1em; display: grid; gap: 2px; }
+.pesquisa-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin: 0; }
+.pesquisa-numero { display: grid; grid-template-rows: auto auto 1fr; gap: 6px; padding: 20px 22px; border: 1px solid var(--linha); border-radius: 14px; background: var(--creme-papel); }
+.pesquisa-numero dt { font-size: var(--t-micro); font-weight: var(--peso-forte); text-transform: uppercase; letter-spacing: var(--letras-rotulo); color: var(--texto-suave); }
+.pesquisa-numero dd { margin: 0; font-size: var(--t-tit-m); line-height: 1.05; font-weight: var(--peso-forte); color: var(--verde-musgo); }
+.pesquisa-numero dd small { font-size: var(--t-medio); font-weight: var(--peso-medio); color: var(--texto-suave); margin-left: 2px; }
+.pesquisa-numero > span { font-size: var(--t-pequeno); line-height: 1.45; color: var(--texto-suave); }
+.pesquisa-ajudou { padding: 20px 22px; display: grid; gap: 14px; }
+.pesquisa-subtitulo { margin: 0; font-size: var(--t-micro); font-weight: var(--peso-forte); text-transform: uppercase; letter-spacing: var(--letras-rotulo); color: var(--texto-suave); }
+.pesquisa-ajudou ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pesquisa-ajudou li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 2ch; align-items: center; gap: 14px; font-size: var(--t-sec); }
+.pesquisa-ajudou li strong { text-align: right; color: var(--verde-musgo); }
+.pesquisa-ajudou-barra { display: block; height: 10px; border-radius: 5px; background: var(--verde-folio); min-width: 6px; }
+.pesquisa-filtros { gap: 10px; padding: 2px 0; }
+.pesquisa-filtros .chip-filtro { min-height: 44px; padding: 8px 16px; }
+.pesquisa-filtros .chip-filtro:focus-visible { outline: 3px solid var(--marrom-cobre); outline-offset: 2px; }
+.pesquisa-filtros .chip-filtro.ativo .chip-contagem { opacity: 1; }
+.pesquisa-vazio { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 40px 20px; border: 1.5px dashed var(--linha); border-radius: 16px; background: var(--papel-claro); }
+.pesquisa-vazio p { margin: 0; max-width: 46ch; }
+.pesquisa-vazio-titulo { font-size: var(--t-medio); font-weight: var(--peso-forte); color: var(--verde-musgo); }
+@media (max-width: 520px) {
+  .pesquisa-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pesquisa-numero { padding: 16px 16px; }
+  .pesquisa-numeros .pesquisa-numero:first-child, .pesquisa-numeros .pesquisa-numero:nth-child(3) { grid-column: 1 / -1; }
+  .pesquisa-ajudou li { grid-template-columns: 1fr 2ch; gap: 6px 10px; }
+  .pesquisa-ajudou-barra { grid-column: 1 / -1; grid-row: 2; }
+  .pesquisa-vazio { padding: 32px 16px; }
+}
 
 /* ===== Aba fixa de Feedback (lateral direita) ===== */
 .aba-feedback {
