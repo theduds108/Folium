@@ -3,6 +3,7 @@
 
 import type { Aluno, Certificado, Coautor, Experiencia, Formacao, Idioma, Links, Trabalho } from "./data";
 import type { Oportunidade } from "./conteudo";
+import type { PerfilParaVagas } from "./compatibilidade";
 import { supabase } from "./supabase";
 import { mb, prepararFoto } from "./validarFoto";
 
@@ -256,6 +257,19 @@ export async function meuPerfil(userId: string) {
   if (!data) return null;
   const [completo] = await comContatos([data as unknown as PerfilComTrabalhos]);
   return completo!;
+}
+
+/**
+ * Só os campos do próprio perfil que servem para recomendar vagas (curso, serviços, habilidades,
+ * tipos de vaga e cidade). Nada de contato: a conta de compatibilidade roda no navegador.
+ */
+export async function meuPerfilParaVagas(userId: string): Promise<PerfilParaVagas | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.from("perfis").select("curso, servicos, habilidades, tipos_vaga, cidade").eq("id", userId).maybeSingle();
+  if (error || !data) return null;
+  const p = data as { curso?: string | null; servicos?: string[] | null; habilidades?: string[] | null; tipos_vaga?: string[] | null; cidade?: string | null };
+  return { curso: p.curso ?? "", servicos: p.servicos ?? [], habilidades: p.habilidades ?? [], tiposVaga: p.tipos_vaga ?? [], cidade: p.cidade ?? "" };
 }
 
 /** Transforma o nome em endereço: "Eduarda Corrêa" vira "eduarda-correa". */
@@ -744,6 +758,21 @@ export async function excluirMinhaConta(userId: string) {
     throw traduzirErro(error);
   }
   await sb.auth.signOut({ scope: "local" });
+}
+
+/**
+ * Cópia de tudo o que o Fólium guarda sobre quem está logado (LGPD, art. 18: acesso e portabilidade).
+ * Vem da função exportar_meus_dados() do banco, que só lê as linhas da própria pessoa.
+ */
+export async function exportarMeusDados(): Promise<unknown> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const { data, error } = await sb.rpc("exportar_meus_dados");
+  if (error) {
+    if (funcaoAusente(error)) throw new Error("O download dos dados ainda não foi ativado pela equipe. Peça pela página Feedback que mandamos em até 15 dias.");
+    throw traduzirErro(error);
+  }
+  return data;
 }
 
 /** Colega do Fólium para marcar num trabalho em collab: só nome, curso e endereço do portfólio. */

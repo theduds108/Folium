@@ -43,6 +43,26 @@ export async function portfolioPublico(slug: string): Promise<Aluno | null> {
   return { ...aluno, publico: true, collabs: await collabsDoPerfil(slug) };
 }
 
+/**
+ * Vitrine aberta (temporária, pitch de 27/11/2026): lista de portfólios publicados para quem não
+ * tem conta, só com as informações públicas (sem contatos, currículo nem certificados).
+ * Devolve null quando a vitrine está fechada no banco ou a SQL ainda não rodou.
+ */
+export async function vitrinePublica(): Promise<Aluno[] | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc("vitrine_publica");
+  if (error) {
+    if (semMigracao(error)) return null;
+    throw traduzirErro(error);
+  }
+  if (!Array.isArray(data)) return null;
+  return (data as (PerfilBanco & { trabalhos: TrabalhoBanco[] })[]).map((p) => ({
+    ...paraAluno({ ...p, whatsapp: "", email_contato: "", links: {}, experiencias: [], certificados: [], curriculo_url: null, publicado: true }),
+    publico: true,
+  }));
+}
+
 /** Id anônimo deste navegador, só para contar visitas sem login (um por dia). */
 function idNavegador() {
   try {
@@ -445,6 +465,32 @@ export async function equipeDados() {
   };
 }
 
+export type SemanaMetrica = { inicio: string; alunos: number; contratantes: number; visitas: number; portfolios_visitados: number; vagas: number };
+export type Metricas = {
+  semanas: SemanaMetrica[];
+  totais: { alunos: number; contratantes: number; portfolios: number; trabalhos: number; visitas: number; vagas: number; desde: string | null };
+};
+
+/** Só números (nenhum nome ou e-mail). O banco só responde para a equipe. */
+export async function equipeMetricas(semanas = 12): Promise<Metricas> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const { data, error } = await sb.rpc("equipe_metricas", { p_semanas: semanas });
+  if (error) throw traduzirErro(error);
+  return data as Metricas;
+}
+
+export type NumerosParceria = { alunos: number; contratantes: number; portfolios: number; trabalhos: number; cursos: number; visitas: number; vagas: number };
+
+/** Totais públicos da página /parcerias. Só contagens agregadas, sem nenhum dado pessoal. */
+export async function numerosParceria(): Promise<NumerosParceria> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const { data, error } = await sb.rpc("numeros_parceria");
+  if (error) throw traduzirErro(error);
+  return data as NumerosParceria;
+}
+
 export async function equipeMudarVaga(id: string, status: "aprovada" | "recusada" | "pendente") {
   const sb = supabase();
   if (!sb) throw new Error("Banco não configurado");
@@ -472,6 +518,16 @@ export async function equipeTirarPerfil(slug: string) {
   if (!sb) throw new Error("Banco não configurado");
   const { error } = await sb.from("perfis").update({ publicado: false }).eq("slug", slug);
   if (error) throw traduzirErro(error);
+}
+
+/** Exclui um feedback de vez. O banco só deixa quem está na equipe (regra "equipe exclui feedbacks"). */
+export async function equipeExcluirFeedback(id: string) {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const { data, error } = await sb.from("feedbacks").delete().eq("id", id).select("id");
+  if (error) throw traduzirErro(error);
+  // Sem a regra no banco, o Supabase não dá erro: só não apaga nada.
+  if (!data?.length) throw new Error("Não deu para excluir. Rode no Supabase o SQL 20261121120000_equipe_exclui_feedback.sql e tente de novo.");
 }
 
 /** Aprova (ou volta para análise) um contratante: só aprovado vê contatos dos alunos. */

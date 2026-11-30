@@ -11,6 +11,9 @@ import { desmarcarInteresse, listarOportunidadesReais, marcarInteresse, meusInte
 import { useSessao } from "@/lib/sessao";
 import { useConta } from "@/lib/conta";
 import { DenunciarVaga } from "@/components/seguranca/DenunciarAntes";
+import { meuPerfilParaVagas } from "@/lib/repositorio";
+import { compatibilidade, ordenarPorCompatibilidade, perfilTemDados, type PerfilParaVagas } from "@/lib/compatibilidade";
+import { MotivosCompatibilidade, SeloCompatibilidade } from "@/components/VagasParaVoce";
 
 const TIPOS = ["Freela", "Projeto", "Estágio"] as const;
 
@@ -45,6 +48,45 @@ export function MuralOportunidades() {
   const [tentativa, setTentativa] = useState(0);
   const [anuncio, setAnuncio] = useState("");
   const [erroInteresse, setErroInteresse] = useState<{ id: string; texto: string } | null>(null);
+  const [perfil, setPerfil] = useState<PerfilParaVagas | null>(null);
+  const [ordem, setOrdem] = useState<"recentes" | "compatibilidade">("recentes");
+
+  // Quem vem de "Ver todas por compatibilidade" (painel do aluno) já chega com as vagas ordenadas.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("ordem") === "compatibilidade") setOrdem("compatibilidade");
+  }, []);
+
+  // Perfil do próprio aluno (curso, serviços, habilidades, tipos de vaga, cidade) para a compatibilidade.
+  // No modo demonstração vem do rascunho guardado neste aparelho.
+  const idPerfil = usuario?.id;
+  useEffect(() => {
+    if (!podeSeInteressar) return setPerfil(null);
+    if (!bancoLigado) {
+      try {
+        const g = JSON.parse(localStorage.getItem("folium-rascunho-perfil") ?? "null") as
+          | { curso?: string; servicos?: string[]; habilidades?: string; tiposVaga?: string[]; cidade?: string }
+          | null;
+        if (g)
+          setPerfil({
+            curso: g.curso ?? "",
+            servicos: g.servicos ?? [],
+            habilidades: (g.habilidades ?? "").split(",").map((h) => h.trim()).filter(Boolean),
+            tiposVaga: g.tiposVaga ?? [],
+            cidade: g.cidade ?? "",
+          });
+      } catch {
+        /* sem rascunho, sem compatibilidade */
+      }
+      return;
+    }
+    if (!idPerfil) return;
+    let ativo = true;
+    meuPerfilParaVagas(idPerfil).then((p) => ativo && setPerfil(p)).catch(() => undefined);
+    return () => {
+      ativo = false;
+    };
+  }, [idPerfil, podeSeInteressar]);
+  const comCompat = perfilTemDados(perfil) ? perfil : null;
 
   // Interesses já enviados continuam marcados depois de recarregar ou voltar à página.
   const idUsuario = usuario?.id;
@@ -75,7 +117,8 @@ export function MuralOportunidades() {
     (a, b) => Number(!!b.destaque) - Number(!!a.destaque)
   );
   const porServico = todas.filter((o) => !servico || o.servico === servico);
-  const lista = porServico.filter((o) => !tipo || o.tipo === tipo);
+  const filtrada = porServico.filter((o) => !tipo || o.tipo === tipo);
+  const lista = comCompat && ordem === "compatibilidade" ? ordenarPorCompatibilidade(comCompat, filtrada).map((x) => x.vaga) : filtrada;
   const contar = (t: string) => porServico.filter((o) => o.tipo === t).length;
 
   const tenhoInteresse = async (o: Oportunidade) => {
@@ -139,6 +182,19 @@ export function MuralOportunidades() {
             Serviço
             <Seletor aria-label="Serviço" valor={servico} onMudar={setServico} placeholder="Todos" grupos={GRUPOS_SERVICOS_FILTRO} />
           </div>
+          {comCompat && (
+            <fieldset className="mesa-tipos">
+              <legend>Ordenar</legend>
+              <div className="opcoes">
+                {([["recentes", "Mais recentes"], ["compatibilidade", "Mais compatíveis"]] as const).map(([valor, rotulo]) => (
+                  <label key={valor} className="opcao">
+                    <input type="radio" name={`${idMesa}-ordem`} value={valor} checked={ordem === valor} onChange={() => setOrdem(valor)} />
+                    {rotulo}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
         </div>
       </section>
 
@@ -146,6 +202,7 @@ export function MuralOportunidades() {
         <p className="contagem" aria-live="polite">
           <strong>{lista.length}</strong> {lista.length === 1 ? "oportunidade" : "oportunidades"}
           {(tipo || servico) && <span className="contagem-filtros"> · {[tipo, servico].filter(Boolean).join(" · ")}</span>}
+          {comCompat && ordem === "compatibilidade" && <span className="contagem-filtros"> · as que mais combinam com você primeiro</span>}
           {carregando && <span className="contagem-filtros"> · carregando vagas…</span>}
         </p>
         <p className="visualmente-oculto" aria-live="polite">{anuncio}</p>
@@ -161,6 +218,7 @@ export function MuralOportunidades() {
             {carregando && [0, 1].map((i) => <EsqueletoVaga key={`esq-${i}`} />)}
             {lista.map((o) => {
               const marcada = interesse.includes(o.id);
+              const compat = comCompat ? compatibilidade(comCompat, o) : null;
               return (
                 <article key={o.id} className={`cartao vaga vaga-${o.tipo === "Estágio" ? "estagio" : o.tipo.toLowerCase()}`}>
                   <div className="vaga-topo">
@@ -174,6 +232,12 @@ export function MuralOportunidades() {
                     <div><dt>Orçamento</dt><dd>{o.orcamento}</dd></div>
                     <div><dt>Prazo</dt><dd>{o.prazo}</dd></div>
                   </dl>
+                  {compat && compat.pontos > 0 && (
+                    <div className="vaga-compat">
+                      <SeloCompatibilidade compat={compat} />
+                      <MotivosCompatibilidade compat={compat} />
+                    </div>
+                  )}
                   <p className="vaga-desc">{o.descricao}</p>
                   {!podeSeInteressar ? null : marcada && o.contato ? (
                     <p className="salvo confirmacao" style={{ margin: 0 }}>

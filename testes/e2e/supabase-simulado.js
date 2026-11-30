@@ -59,6 +59,8 @@ const server = http.createServer((req, res) => {
     if (p === "/auth/v1/otp" || p === "/auth/v1/recover") return send(res, 200, {});
     if (p === "/__magic") { const u = users.find((x) => x.email === url.searchParams.get("email")); const s = session(u); return send(res, 200, s); }
     // ---------- rpc ----------
+    // Vitrine aberta (20261127120000): ligada a não ser que config_site diga o contrário.
+    const vitrineAberta = () => !(db.config_site || []).some((c) => c.chave === "vitrine_aberta" && c.valor === false);
     if (p.startsWith("/rest/v1/rpc/")) {
       const fn = p.split("/").pop();
       if (fn === "email_para_login") { const n = db.nomes_usuario.find((r) => r.nome === body.p_usuario); const u = n && users.find((x) => x.id === n.id); return send(res, 200, u && u.password === body.p_senha ? u.email : null); }
@@ -99,8 +101,15 @@ const server = http.createServer((req, res) => {
         if (!p) return send(res, 200, []);
         return send(res, 200, (db.collab || []).filter((c) => c.coautor_id === p.id && c.status === "aceito").map((c) => { const t = db.trabalhos.find((x) => x.id === c.trabalho_id); const d = (db.perfis || []).find((x) => x.id === t.perfil_id); return { t, d, c }; }).filter(({ d }) => d && d.publicado && (me || (p.link_publico && d.link_publico))).map(({ t, d, c }) => ({ ...t, papel: c.papel, dono_nome: d.nome, dono_slug: d.slug })));
       }
+      if (fn === "vitrine_publica") {
+        if (!vitrineAberta()) return send(res, 200, null);
+        return send(res, 200, (db.perfis || []).filter((r) => r.publicado).map((p) => {
+          const { whatsapp: _w, email_contato: _e, curriculo_url: _c, certificados: _ce, links: _l, experiencias: _x, ...seguro } = p;
+          return { ...seguro, trabalhos: (db.trabalhos || []).filter((t) => t.perfil_id === p.id) };
+        }));
+      }
       if (fn === "portfolio_publico") {
-        const p = (db.perfis || []).find((r) => r.slug === body.p_slug && r.publicado && r.link_publico);
+        const p = (db.perfis || []).find((r) => r.slug === body.p_slug && r.publicado && (r.link_publico || vitrineAberta()));
         if (!p) return send(res, 200, null);
         const { whatsapp: _w, email_contato: _e, curriculo_url: _c, certificados: _ce, links: _l, experiencias: _x, ...seguro } = p;
         return send(res, 200, { ...seguro, trabalhos: (db.trabalhos || []).filter((t) => t.perfil_id === p.id) });
@@ -154,6 +163,21 @@ const server = http.createServer((req, res) => {
       }
       if (fn === "equipe_tirar_suspensao") { const c = (db.contas || []).find((x) => x.id === body.p_id); if (c) c.suspensa_ate = null; return send(res, 200, null); }
       if (fn === "responder_avaliacao") { const me = who(req); const a = (db.avaliacoes || []).find((x) => x.id === body.p_id && me && x.alvo_id === me.id && !x.resposta); if (!a) return send(res, 404, { code: "P0002", message: "Não dá para responder essa avaliação" }); a.resposta = body.p_texto; return send(res, 200, null); }
+      // ---- Pesquisa de satisfação (20261130180000)
+      if (fn === "retirar_depoimento") { const me = who(req); const r = (db.pesquisas_satisfacao || []).find((x) => me && x.id === body.p_id && x.autor_id === me.id); if (!r) return send(res, 404, { code: "P0002", message: "Resposta não encontrada" }); r.autoriza_depoimento = false; r.publicado_em = null; return send(res, 200, null); }
+      if (fn === "equipe_publicar_depoimento") {
+        const me = who(req); if (!me || !(db.equipe || []).some((e) => e.id === me.id)) return send(res, 400, { code: "42501", message: "Só para a equipe" });
+        const r = (db.pesquisas_satisfacao || []).find((x) => x.id === body.p_id && (!body.p_publicar || (x.autoriza_depoimento && x.comentario)));
+        if (!r) return send(res, 400, { code: "P0001", message: "Esse comentário não foi autorizado como depoimento" });
+        r.publicado_em = body.p_publicar ? new Date().toISOString() : null; return send(res, 200, null);
+      }
+      if (fn === "depoimentos_publicos") {
+        return send(res, 200, (db.pesquisas_satisfacao || []).filter((x) => x.autoriza_depoimento && x.publicado_em && x.comentario).map((x) => {
+          const c = (db.contas || []).find((k) => k.id === x.autor_id) || {}; const pf = (db.perfis || []).find((k) => k.id === x.autor_id) || {};
+          const autor = x.tipo_conta === "contratante" ? (x.assinatura === "nome" && (c.empresa || c.nome) ? c.empresa || c.nome : "Contratante" + (c.cidade ? ", " + c.cidade : "")) : (x.assinatura === "nome" && pf.nome ? pf.nome + (pf.curso ? ", " + pf.curso : "") : "Estudante" + (pf.curso ? " de " + pf.curso : " da UNISAGRADO"));
+          return { texto: x.comentario, autor };
+        }));
+      }
       if (fn === "eh_equipe") { const me = who(req); return send(res, 200, !!me && (db.equipe || []).some((e) => e.id === me.id)); }
       if (fn === "equipe_contas") {
         const me = who(req); if (!me || !(db.equipe || []).some((e) => e.id === me.id)) return send(res, 400, { code: "42501", message: "Só para a equipe" });
@@ -201,6 +225,16 @@ const server = http.createServer((req, res) => {
           Object.assign(b, { autor_id: me.id, alvo_id: me.id === c.perfil_id ? c.contratante_id : c.perfil_id, autor_lado: me.id === c.perfil_id ? "aluno" : "contratante", urgente: b.tipo === "ajuda", status: "aberta", criada_em: new Date().toISOString(), prazo_em: new Date(Date.now() + (b.tipo === "ajuda" ? 1 : 7) * 86400000).toISOString(), resumo_defesa: "", defesa: "", defesa_em: null, decisao: null, decisao_texto: "", sigilo: true });
           if (b.tipo === "ajuda" && b.pausou_combinado && c.status === "aceito") c.status = "pausado";
         }
+      }
+      if (req.method === "POST" && t === "pesquisas_satisfacao") {
+        // Como o gatilho preparar_pesquisa_satisfacao: tipo vem da conta, nada nasce publicado, 1 a cada 30 dias.
+        const me = who(req); const b = Array.isArray(body) ? body[0] : body;
+        const conta = me && (db.contas || []).find((c) => c.id === me.id);
+        if (!me || b.autor_id !== me.id) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+        if (!conta) return send(res, 400, { code: "42501", message: "Pesquisa só para alunos e contratantes" });
+        if (rows.some((r) => r.autor_id === me.id && Date.now() - new Date(r.criado_em).getTime() < 30 * 86400000)) return send(res, 400, { code: "P0001", message: "Pesquisa ja respondida" });
+        Object.assign(b, { tipo_conta: conta.tipo, publicado_em: null, criado_em: new Date().toISOString(), comentario: (b.comentario || "").trim() });
+        if (!b.comentario) b.autoriza_depoimento = false;
       }
       if (req.method === "POST" && (t === "convites" || t === "combinados" || t === "avaliacoes")) { const me = who(req); for (const b of (Array.isArray(body) ? body : [body])) { if (t === "avaliacoes") { b.autor_id = me && me.id; b.autor_nome = ((db.contas || []).find((c) => c.id === b.autor_id) || {}).empresa || ((db.perfis || []).find((p) => p.id === b.autor_id) || {}).nome || "Usuário"; b.criado_em = new Date().toISOString(); } else { b.contratante_id = me && me.id; b.status = t === "convites" ? "enviado" : "proposto"; b.criado_em = new Date().toISOString(); if (t === "combinados") b.contratante_nome = ((db.contas || []).find((c) => c.id === b.contratante_id) || {}).empresa || "Contratante"; } } }
       if (req.method === "POST") { const novos = (Array.isArray(body) ? body : [body]).map((b) => { const oc = url.searchParams.get("on_conflict") || "id"; const ex = rows.find((r) => b[oc] !== undefined && r[oc] === b[oc]); if (ex) { if ((req.headers.prefer || "").includes("merge-duplicates")) { Object.assign(ex, b); return ex; } return null; } const n = { ...(DEFAULTS[t] || {}), id: b.id ?? crypto.randomUUID(), ...b }; rows.push(n); return n; }); if (novos.includes(null)) return send(res, 409, { code: "23505", message: "duplicate key" }); return (req.headers.prefer || "").includes("return=representation") ? volta(novos) : send(res, 201); }

@@ -3,6 +3,8 @@ import type { Aluno } from "@/lib/data";
 import { iniciais, linkPerfil, unsplash } from "@/lib/data";
 import { FotoEnquadrada } from "@/components/FotoEnquadrada";
 import { etapaCurso } from "@/lib/formato";
+import { SeloCompleto } from "@/components/SeloCompleto";
+import { portfolioCompleto } from "@/lib/completude";
 
 const FUNDOS = ["#2F3E2A", "#B0673B", "#4F7A3A", "#6B4A34"];
 
@@ -17,11 +19,13 @@ function corDe(slug: string) {
  * Ordem de leitura: nome → especialidade → disponibilidade → até 2 serviços (+N).
  * O excesso fica escondido por hierarquia e truncamento, sem diminuir a fonte.
  */
-export function CartaoAluno({ aluno, semLink = false }: { aluno: Aluno; /** Só a prévia (editor): não vira link. */ semLink?: boolean }) {
+export function CartaoAluno({ aluno, semLink = false, selo }: { aluno: Aluno; /** Só a prévia (editor): não vira link. */ semLink?: boolean; /** Prévia: mostra o selo "Portfólio completo". */ selo?: boolean }) {
   const especialidade = aluno.titulo || aluno.servicos[0] || aluno.curso;
   const tags = aluno.titulo ? aluno.servicos.slice(0, 2) : aluno.servicos.slice(1, 3);
   const usados = aluno.titulo ? 2 : 3;
   const resto = Math.max(0, aluno.servicos.length - usados);
+  // Na prévia do editor (semLink) quem decide é o medidor, que conhece o portfólio inteiro.
+  const completo = semLink ? !!selo : !!aluno.real && portfolioCompleto(aluno);
 
   const conteudo = (
     <>
@@ -39,6 +43,7 @@ export function CartaoAluno({ aluno, semLink = false }: { aluno: Aluno; /** Só 
           <span className="polaroide-iniciais" aria-hidden="true">{iniciais(aluno.nome)}</span>
         )}
         <span className="polaroide-curso">{aluno.curso}</span>
+        {completo && <SeloCompleto pequeno />}
       </span>
       <span className="polaroide-corpo">
         <span className="polaroide-nome">{aluno.nome}</span>

@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 
-export function CopiarLink() {
+/** Compartilha (ou copia) o link do portfólio. Sem `url`, usa o endereço da página aberta. */
+export function CopiarLink({ url }: { url?: string }) {
   const [copiado, setCopiado] = useState(false);
 
   const copiar = async () => {
-    const url = window.location.href;
+    const link = url ? new URL(url, window.location.href).href : window.location.href;
     try {
       if (navigator.share) {
-        await navigator.share({ title: document.title, url });
+        await navigator.share({ title: document.title, url: link });
         return;
       }
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(link);
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2000);
     } catch {
