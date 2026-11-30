@@ -3584,6 +3584,31 @@ html { scroll-padding-top: 84px; }
   .pdf-link { display: flex !important; }
   .perfil-contato { display: grid; gap: 8px; }
 }
+/* PDF compacto: cada obra numa faixa (imagem à esquerda, legenda à direita), em fluxo contínuo,
+   sem empurrar linhas inteiras de grade para a página seguinte. */
+@media print {
+  .perfil-secao { padding-top: 14px; }
+  .perfil-secao > h2, .perfil-secao .secao-titulo h2 { font-size: 15pt; margin: 0 0 6px; }
+  .perfil-secao .secao-titulo { margin-bottom: 10px; padding-bottom: 4px; }
+  .perfil-nome { font-size: 30pt !important; }
+  .perfil-apresenta .moldura { max-width: 3.2cm; }
+  .abas-obras .abas-obras-painel.so-tela, .abas-obras-dica { display: none !important; }
+  .abas-obras-titulo-pdf { font-size: 15pt !important; border-bottom: 1.5px solid var(--verde-musgo); padding: 10px 0 4px; margin: 0 0 4px; break-after: avoid; }
+  .obras-grade { display: block !important; margin-top: 0 !important; }
+  .obra, .obra-destaque { display: grid !important; grid-template-columns: 36% 1fr; gap: 14px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--linha); break-inside: avoid; page-break-inside: avoid; }
+  .obra .obra-quadro, .obra-destaque .obra-quadro { aspect-ratio: 4 / 3 !important; --passe: 6px; }
+  .obra .galeria-pontos { display: none !important; }
+  .galeria-miniaturas { margin-top: 4px; gap: 4px !important; }
+  .obra-legenda { padding: 0 !important; gap: 2px; }
+  .obra-titulo, .obra-destaque .obra-titulo { font-size: 11.5pt !important; }
+  .obra-meta { font-size: 7.5pt; }
+  .obra-desc, .obra-papel, .obra-collab { font-size: 9pt; line-height: 1.35; }
+  .obra-link { font-size: 9pt; }
+  .obra-link::after { font-family: var(--fonte-texto), sans-serif; font-size: 8pt; }
+  .ficha-tecnica > div { break-inside: avoid; }
+  .abas-obras, .abas-obras-painel, .perfil-corpo, .perfil-grade { break-inside: auto !important; page-break-inside: auto !important; }
+  .perfil-contato { margin-bottom: 0 !important; }
+}
 .so-impressao { display: none; }
 .pdf-cabecalho { justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 10px; margin-bottom: 16px; border-bottom: 2px solid var(--verde-musgo); }
 @media print { .pdf-cabecalho { display: flex !important; } }
