@@ -38,3 +38,4 @@ Cada linha sai como `PASS` ou `FAIL`. As capturas de tela ficam em `testes/e2e/c
 | 17-jornal-editor | equipe escreve e publica matéria com autoria e prévia grátis, escolhe o talento da semana; conta grátis lê a prévia |
 | 18-jornal-edicoes | edições anteriores, página própria da matéria, selo "Nova" no menu e axe (WCAG AA) no Jornal |
 | 19-jornal-seletor | seletor de talento/vaga da semana em cartões, com busca, teclado e "Automático" em destaque |
+| 20-mensagens | contratante aprovado escreve pelo portfólio, limite de 3 antes da resposta, aluna responde, aviso de mensagem nova, sem contatos na conversa, denúncia com trecho, bloquear/desbloquear, contratante em análise sem botão |

@@ -34,6 +34,12 @@ const TRATAMENTOS: { dado: string; finalidade: string; base: string; prazo: stri
     prazo: "Enquanto a conta existir. Vagas ficam sem o login depois da exclusão",
   },
   {
+    dado: "Mensagens entre contratante e aluno",
+    finalidade: "Permitir a conversa dentro do Fólium, sem expor telefone nem e-mail, e dar segurança a quem conversa",
+    base: "Execução de contrato (art. 7º, V) e legítimo interesse na segurança (art. 7º, IX)",
+    prazo: "Conversa parada há 2 anos é apagada. Se você denunciar a conversa, o trecho enviado fica com a denúncia",
+  },
+  {
     dado: "Combinados, convites e avaliações",
     finalidade: "Registrar o que foi combinado entre as partes e mostrar avaliações a quem tem conta aprovada",
     base: "Execução de contrato (art. 7º, V)",
@@ -115,6 +121,7 @@ export default function Privacidade() {
           <li><strong>Conta:</strong> e-mail, nome de usuário e senha (a senha fica embaralhada e ninguém da equipe consegue ler).</li>
           <li><strong>Aluno:</strong> o que você coloca no portfólio: nome, curso, semestre, cidade, foto, trabalhos, serviços, valores, contatos, experiências, certificados e currículo.</li>
           <li><strong>Contratante:</strong> nome, empresa, cidade, contato, vagas publicadas e talentos salvos.</li>
+          <li><strong>Mensagens:</strong> o texto das conversas entre contratante e aluno e quem você bloqueou.</li>
           <li><strong>Combinados e avaliações:</strong> propostas entre aluno e contratante (o que foi combinado, prazo e valor) e as notas que um deu ao outro.</li>
           <li><strong>Segurança:</strong> pedidos de ajuda e denúncias (relato, prints, andamento, defesa da outra parte e decisão da equipe), a data em que você aceitou os termos e o código de conduta e, se houver, suspensões.</li>
           <li><strong>Pesquisa de satisfação:</strong> suas notas e comentários, só para a equipe. O comentário só aparece no site como depoimento se você autorizar, e você pode retirar a autorização quando quiser na página Feedback.</li>
@@ -156,6 +163,7 @@ export default function Privacidade() {
           <li>Portfólios, vagas e talentos só aparecem para quem tem conta e está logado.</li>
           <li>A exceção é o <strong>link público</strong>, que o aluno escolhe ligar: quem tem o link vê os trabalhos e o “sobre”, nunca WhatsApp, e-mail, currículo ou certificados.</li>
           <li>Contatos, currículo e certificados só aparecem para contratantes aprovados pela equipe.</li>
+          <li>Mensagens só aparecem para as duas pessoas da conversa. A equipe só lê o trecho que alguém envia ao denunciar a conversa, e quem é denunciado não vê esse trecho. Só contratante aprovado pela equipe começa uma conversa.</li>
           <li>Combinados só aparecem para as duas partes. Avaliações aparecem para quem tem conta aprovada, e só depois que as duas partes avaliaram (ou 14 dias depois).</li>
           <li>Relatos e prints de denúncias e pedidos de ajuda são vistos só por quem enviou e pela equipe. A outra parte nunca vê. A faculdade só é avisada se o aluno pedir.</li>
           <li>Seu portfólio pode ser tirado da busca a qualquer momento no editor.</li>
