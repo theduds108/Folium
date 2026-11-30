@@ -15,7 +15,9 @@ export function edicaoAtual(agora = new Date()) {
   const segunda = hoje - diaSemana * 86_400_000;
   const numero = Math.max(1, Math.floor((segunda - INICIO) / SEMANA) + 1);
   const data = new Date(segunda).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  return { numero, data };
+  /** Segunda-feira da edição, AAAA-MM-DD (chave dos destaques da semana). */
+  const semana = new Date(segunda).toISOString().slice(0, 10);
+  return { numero, data, semana };
 }
 
 /**

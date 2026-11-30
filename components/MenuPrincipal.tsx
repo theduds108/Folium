@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { InstalarApp } from "./InstalarApp";
 import { ReverTour } from "./TourGuiado";
 import { sair } from "@/lib/sessao";
+import { useNovidades } from "@/lib/novidades-vistas";
 
 /**
  * Menu (☰) do cabeçalho.
@@ -32,6 +33,7 @@ export function MenuPrincipal({ grupos, logado = false }: { grupos: GrupoMenu[];
   const refBotao = useRef<HTMLButtonElement>(null);
   const refFolha = useRef<HTMLDivElement>(null);
   const idTitulo = useId();
+  const { quantidade: novidades } = useNovidades();
 
   useEffect(() => setMontado(true), []);
 
@@ -94,6 +96,7 @@ export function MenuPrincipal({ grupos, logado = false }: { grupos: GrupoMenu[];
           <span />
         </span>
         <span className="menu-botao-rotulo">Menu</span>
+        {novidades > 0 && <span className="selo-novas menu-selo" aria-label={`${novidades} ${novidades === 1 ? "novidade" : "novidades"} no app`}>{novidades > 9 ? "9+" : novidades}</span>}
       </button>
 
       {montado &&
@@ -142,6 +145,15 @@ export function MenuPrincipal({ grupos, logado = false }: { grupos: GrupoMenu[];
                 <section className="menu-grupo menu-grupo-extra">
                   <h2 className="menu-grupo-titulo">Primeira vez por aqui?</h2>
                   <ul>
+                    <li>
+                      <Link href="/novidades" className={`menu-link${ativo(pathname, "/novidades") ? " ativo" : ""}`} onClick={() => fechar(false)}>
+                        <span className="menu-link-rotulo">
+                          Novidades do app
+                          {novidades > 0 && <span className="selo-novas">{novidades > 9 ? "9+" : novidades} {novidades === 1 ? "nova" : "novas"}</span>}
+                        </span>
+                        <span className="menu-link-dica">O que mudou no Fólium</span>
+                      </Link>
+                    </li>
                     <li>
                       <ReverTour className="menu-link" antes={() => fechar(false)}>
                         <span className="menu-link-rotulo">Rever o tour</span>
