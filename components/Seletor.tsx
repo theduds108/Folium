@@ -1,12 +1,17 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-export type OpcaoSeletor = string | { valor: string; rotulo: string };
+/** `detalhe` (segunda linha) e `avatar` (foto ou iniciais) deixam a opção em formato de cartão. */
+export type OpcaoSeletor = string | { valor: string; rotulo: string; detalhe?: string; avatar?: ReactNode; destaque?: boolean };
 export type GrupoSeletor = { titulo?: string; opcoes: readonly OpcaoSeletor[] };
 
 const val = (o: OpcaoSeletor) => (typeof o === "string" ? o : o.valor);
 const rot = (o: OpcaoSeletor) => (typeof o === "string" ? o : o.rotulo);
+type Extra = { detalhe?: string; avatar?: ReactNode; destaque?: boolean };
+const extra = (o: OpcaoSeletor): Extra => (typeof o === "string" ? {} : o);
+const buscavel = (o: OpcaoSeletor) => `${rot(o)} ${extra(o).detalhe ?? ""}`;
 const normalizar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 type Props = {
@@ -41,16 +46,18 @@ export function Seletor({ valor, onMudar, grupos, placeholder = "Escolha", busca
     const q = normalizar(texto.trim());
     if (!q) return grupos;
     return grupos
-      .map((g) => ({ ...g, opcoes: g.opcoes.filter((o) => normalizar(rot(o)).includes(q)) }))
+      .map((g) => ({ ...g, opcoes: g.opcoes.filter((o) => normalizar(buscavel(o)).includes(q)) }))
       .filter((g) => g.opcoes.length > 0);
   }, [grupos, texto]);
 
   const planas = useMemo(() => filtrados.flatMap((g) => g.opcoes.map(val)), [filtrados]);
 
-  const atual = useMemo(() => {
-    for (const g of grupos) for (const o of g.opcoes) if (val(o) === valor) return rot(o);
-    return "";
+  const escolhida = useMemo(() => {
+    for (const g of grupos) for (const o of g.opcoes) if (val(o) === valor) return o;
+    return undefined;
   }, [grupos, valor]);
+  const atual = escolhida ? rot(escolhida) : "";
+  const cartao = grupos.some((g) => g.opcoes.some((o) => !!extra(o).detalhe || !!extra(o).avatar));
 
   useEffect(() => {
     if (!aberto) return;
@@ -117,14 +124,22 @@ export function Seletor({ valor, onMudar, grupos, placeholder = "Escolha", busca
       <button
         ref={botao}
         type="button"
-        className={`seletor-botao${aberto ? " aberto" : ""}${atual ? "" : " vazio"}`}
+        className={`seletor-botao${aberto ? " aberto" : ""}${atual ? "" : " vazio"}${cartao ? " seletor-cartao" : ""}`}
         aria-haspopup="listbox"
         aria-expanded={aberto}
         aria-controls={`${id}-lista`}
-        aria-label={`${resto["aria-label"]}: ${atual || placeholder}`}
+        aria-label={`${resto["aria-label"]}: ${atual || placeholder}${escolhida && extra(escolhida).detalhe ? `, ${extra(escolhida).detalhe}` : ""}`}
         onClick={() => setAberto((a) => !a)}
       >
-        <span>{atual || placeholder}</span>
+        {escolhida && extra(escolhida).avatar}
+        {cartao ? (
+          <span className="seletor-textos">
+            <strong>{atual || placeholder}</strong>
+            {escolhida && extra(escolhida).detalhe && <small>{extra(escolhida).detalhe}</small>}
+          </span>
+        ) : (
+          <span>{atual || placeholder}</span>
+        )}
         <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {required && (
@@ -163,12 +178,20 @@ export function Seletor({ valor, onMudar, grupos, placeholder = "Escolha", busca
                         role="option"
                         aria-selected={v === valor}
                         data-ativo={i === ativo}
-                        className={`seletor-opcao${v === valor ? " escolhida" : ""}${i === ativo ? " ativa" : ""}`}
+                        className={`seletor-opcao${extra(o).destaque ? " seletor-opcao-destaque" : ""}${v === valor ? " escolhida" : ""}${i === ativo ? " ativa" : ""}`}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => escolher(v)}
                         onMouseMove={() => setAtivo(i)}
                       >
-                        <span>{rot(o)}</span>
+                        {extra(o).avatar}
+                        {extra(o).detalhe ? (
+                          <span className="seletor-textos">
+                            <strong>{rot(o)}</strong>
+                            <small>{extra(o).detalhe}</small>
+                          </span>
+                        ) : (
+                          <span>{rot(o)}</span>
+                        )}
                         {v === valor && (
                           <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                         )}

@@ -1756,6 +1756,15 @@ h3 { font-size: var(--t-base); letter-spacing: 0.01em; }
 .seletor-opcao.ativa { background: rgba(79, 122, 58, 0.12); }
 .seletor-opcao.escolhida { font-weight: var(--peso-forte); color: var(--verde-folio-escuro); }
 .seletor-opcao svg { flex: none; color: var(--verde-folio); }
+.seletor-textos { display: grid; gap: 1px; min-width: 0; text-align: left; flex: 1; }
+.seletor-textos strong { font-weight: var(--peso-medio); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seletor-textos small { font-weight: var(--peso-normal); color: var(--texto-suave); font-size: var(--t-sec); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seletor-cartao { min-height: 58px; gap: 12px; }
+.seletor-cartao .seletor-textos { flex: 1; }
+.seletor-opcao:has(.seletor-textos) { min-height: 56px; gap: 12px; }
+.seletor-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: var(--verde-musgo); color: var(--creme-papel); font-family: var(--fonte-titulo), sans-serif; font-size: 0.9rem; }
+.seletor-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.seletor-opcao-destaque { border-bottom: 1px dashed var(--linha); margin-bottom: 4px; padding-bottom: 6px; font-weight: var(--peso-forte); }
 .seletor-vazio { padding: 14px 10px; color: var(--texto-suave); text-align: center; }
 
 /* Contador (semestre) */
