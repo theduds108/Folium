@@ -4321,4 +4321,5 @@ input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px;
 .previa-premium-aviso .botao { margin-top: 4px; }
 @media (max-width: 560px) { .previa-premium { min-height: 220px; } }
 .selo-apoiador { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--cobre-botao); color: var(--creme-papel); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; }
+.selo-destaque-cartao { position: absolute; top: 8px; left: 8px; z-index: 1; padding: 3px 9px; border-radius: 999px; background: var(--cobre-botao); color: var(--creme-papel); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; }
 .moldura-premium { outline: 3px solid var(--cobre-botao); outline-offset: 3px; }
