@@ -80,7 +80,7 @@ const server = http.createServer((req, res) => {
       const fn = p.split("/").pop();
       if (fn === "email_para_login") { const n = db.nomes_usuario.find((r) => r.nome === body.p_usuario); const u = n && users.find((x) => x.id === n.id); return send(res, 200, u && u.password === body.p_senha ? u.email : null); }
       if (fn === "nome_usuario_livre") { const me = who(req); const n = db.nomes_usuario.find((r) => r.nome === body.p_nome); return send(res, 200, !n || (me && n.id === me.id)); }
-      // Alertas de vagas por e-mail (20261130210000). Sem o serviço de envio ligado: servico_ligado = false.
+      // Alertas de vagas por e-mail (20261201160000). Sem o serviço de envio ligado: servico_ligado = false.
       if (fn === "minhas_preferencias_alertas" || fn === "salvar_preferencias_alertas") {
         const me = who(req); if (!me) return send(res, 401, { message: "JWT expired" });
         db.alertas_preferencias = db.alertas_preferencias || [];
@@ -234,7 +234,7 @@ const server = http.createServer((req, res) => {
       if (fn === "parceiras_publicas") {
         return send(res, 200, (db.empresas_parceiras || []).filter((x) => x.autorizado).sort((a, b) => a.ordem - b.ordem).map((x) => ({ nome: x.nome, logo_url: x.logo_url, depoimento: x.depoimento, depoimento_autor: x.depoimento_autor })));
       }
-      // ---- Mensagens (20261130210000): mesmas regras do banco
+      // ---- Mensagens (20261201160000): mesmas regras do banco
       if (/^(iniciar_conversa|enviar_mensagem|minhas_conversas|ler_conversa|mensagens_nao_lidas|bloquear_na_conversa)$/.test(fn)) {
         const me = who(req); if (!me) return send(res, 401, { message: "JWT expired" });
         db.conversas ??= []; db.mensagens ??= []; db.bloqueios ??= [];
@@ -316,6 +316,17 @@ const server = http.createServer((req, res) => {
       if (falhar["POST:" + t] > 0 && req.method === "POST") { falhar["POST:" + t]--; return send(res, 500, { message: "simulated" }); }
       if (req.method === "GET" && t === "perfis" && [...semLeitura].some((c) => new RegExp(`(^|[ ,])${c}([ ,]|$)`).test(url.searchParams.get("select") || ""))) return send(res, 401, { code: "42501", message: "permission denied for table perfis" });
       if (falhar[t] > 0 && req.method === "GET") { falhar[t]--; return send(res, 500, { message: "simulated" }); }
+      // Favoritos (20261201160000): só contratante Premium vê, adiciona e anota; tirar sempre pode.
+      if (t === "salvos") {
+        const me = who(req); const conta = me && (db.contas || []).find((c) => c.id === me.id);
+        const premium = !!conta && conta.tipo === "contratante" && conta.plano === "premium";
+        if (!me) return send(res, 401, { message: "JWT expired" });
+        if (req.method === "GET") return volta(premium ? rows.filter((r) => r.contratante_id === me.id && casa(r, f)) : []);
+        if (req.method === "POST" && !premium) return send(res, 403, { code: "42501", message: "new row violates row-level security policy for table \"salvos\"" });
+        if (req.method === "PATCH" && !premium) return send(res, 204);
+        if (req.method === "POST") { for (const b of (Array.isArray(body) ? body : [body])) { b.criado_em ??= new Date().toISOString(); b.nota ??= ""; } }
+        if (req.method === "DELETE") { db[t] = rows.filter((r) => !(r.contratante_id === me.id && casa(r, f))); return send(res, 204); }
+      }
       if (req.method === "GET" && t === "perfis" && /trabalhos(!\w+)?\(/.test(url.searchParams.get("select") || "")) { const colsSel = (url.searchParams.get("select") || "").split(",").map((c) => c.trim().replace(/\(.*$/, "").replace(/!.*$/, "")); const l = rows.filter((r) => casa(r, f)).map((r) => { const o = { trabalhos: (db.trabalhos || []).filter((x) => x.perfil_id === r.id) }; for (const c of colsSel) if (c in r) o[c] = r[c]; return colsSel.includes("*") ? { ...r, ...o } : o; }); return volta(l); }
       if (t === "interesses" && req.method === "POST" && !(db.perfis || []).some((x) => x.id === body.perfil_id)) return send(res, 409, { code: "23503", message: "insert or update on table \"interesses\" violates foreign key constraint" });
       if (req.method === "GET" || req.method === "HEAD") { if (t === "contas" && failContas > 0) { failContas--; return send(res, 500, { message: "simulated network error" }); } return volta(rows.filter((r) => casa(r, f))); }

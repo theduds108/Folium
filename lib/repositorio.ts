@@ -720,39 +720,93 @@ export async function minhasVagas(): Promise<MinhaVaga[]> {
 
 const CHAVE_SALVOS_DEMO = "folium-demo-salvos";
 
-/** Endereços (slugs) dos talentos salvos pelo contratante. */
-export async function listarSalvos(): Promise<string[]> {
-  const sb = supabase();
-  if (!sb) {
-    try {
-      return JSON.parse(localStorage.getItem(CHAVE_SALVOS_DEMO) ?? "[]") as string[];
-    } catch {
-      return [];
-    }
+/** Talento nos favoritos do contratante Premium. A nota é uma anotação só dele. */
+export type Favorito = { slug: string; nota: string; criadoEm: string };
+
+/** Tamanho máximo da anotação (o banco confere o mesmo limite). */
+export const NOTA_FAVORITO_MAX = 200;
+
+function lerFavoritosDemo(): Favorito[] {
+  try {
+    const bruto = JSON.parse(localStorage.getItem(CHAVE_SALVOS_DEMO) ?? "[]") as (string | Favorito)[];
+    // Versões antigas guardavam só o endereço.
+    return bruto.map((f) => (typeof f === "string" ? { slug: f, nota: "", criadoEm: "" } : f));
+  } catch {
+    return [];
   }
-  const { data, error } = await sb.from("salvos").select("perfil_slug").order("criado_em", { ascending: false });
-  if (error) return [];
-  return (data as { perfil_slug: string }[]).map((l) => l.perfil_slug);
 }
 
+function gravarFavoritosDemo(lista: Favorito[]) {
+  try {
+    localStorage.setItem(CHAVE_SALVOS_DEMO, JSON.stringify(lista));
+  } catch {
+    /* sem armazenamento */
+  }
+}
+
+/**
+ * Favoritos do contratante, do mais novo para o mais antigo.
+ * O banco só devolve as linhas do próprio dono, e só enquanto o Premium estiver em vigor.
+ * null = não deu para carregar (internet).
+ */
+export async function listarFavoritos(): Promise<Favorito[] | null> {
+  const sb = supabase();
+  if (!sb) return lerFavoritosDemo();
+  const { data, error } = await sb.from("salvos").select("perfil_slug, nota, criado_em").order("criado_em", { ascending: false });
+  if (error) {
+    console.error("Erro ao listar favoritos", error);
+    return null;
+  }
+  return (data as { perfil_slug: string; nota: string | null; criado_em: string }[]).map((l) => ({
+    slug: l.perfil_slug,
+    nota: l.nota ?? "",
+    criadoEm: l.criado_em,
+  }));
+}
+
+/** Endereços (slugs) dos talentos favoritos do contratante. */
+export async function listarSalvos(): Promise<string[]> {
+  return ((await listarFavoritos()) ?? []).map((f) => f.slug);
+}
+
+/** Põe ou tira um talento dos favoritos. */
 export async function alternarSalvo(slug: string, salvar: boolean) {
   const sb = supabase();
   if (!sb) {
-    const atual = await listarSalvos();
-    const nova = salvar ? [slug, ...atual.filter((s) => s !== slug)] : atual.filter((s) => s !== slug);
-    try {
-      localStorage.setItem(CHAVE_SALVOS_DEMO, JSON.stringify(nova));
-    } catch {
-      /* sem armazenamento */
-    }
+    const atual = lerFavoritosDemo();
+    const antigo = atual.find((f) => f.slug === slug);
+    const resto = atual.filter((f) => f.slug !== slug);
+    gravarFavoritosDemo(salvar ? [antigo ?? { slug, nota: "", criadoEm: new Date().toISOString() }, ...resto] : resto);
     return;
   }
   const { data: u } = await sb.auth.getUser();
-  if (!u.user) throw new Error("Entre para salvar talentos.");
+  if (!u.user) throw new Error("Entre para favoritar talentos.");
   const r = salvar
-    ? await sb.from("salvos").upsert({ contratante_id: u.user.id, perfil_slug: slug }, { ignoreDuplicates: true })
+    ? await sb.from("salvos").upsert({ contratante_id: u.user.id, perfil_slug: slug }, { onConflict: "contratante_id,perfil_slug", ignoreDuplicates: true })
     : await sb.from("salvos").delete().eq("contratante_id", u.user.id).eq("perfil_slug", slug);
-  if (r.error) throw traduzirErro(r.error);
+  if (r.error) {
+    // RLS: a conta não é Premium (ou o Premium venceu) ou o limite de favoritos foi atingido.
+    if (r.error.code === "42501") throw new Error("Os favoritos são do plano Premium.");
+    if (/limite de favoritos/i.test(r.error.message)) throw new Error(r.error.message);
+    throw traduzirErro(r.error);
+  }
+}
+
+/** Guarda a anotação do contratante sobre um favorito (só ele vê). */
+export async function salvarNotaFavorito(slug: string, nota: string) {
+  const texto = nota.trim().slice(0, NOTA_FAVORITO_MAX);
+  const sb = supabase();
+  if (!sb) {
+    gravarFavoritosDemo(lerFavoritosDemo().map((f) => (f.slug === slug ? { ...f, nota: texto } : f)));
+    return;
+  }
+  const { data: u } = await sb.auth.getUser();
+  if (!u.user) throw new Error("Entre para anotar seus favoritos.");
+  const r = await sb.from("salvos").update({ nota: texto }).eq("contratante_id", u.user.id).eq("perfil_slug", slug);
+  if (r.error) {
+    if (r.error.code === "42501") throw new Error("Os favoritos são do plano Premium.");
+    throw traduzirErro(r.error);
+  }
 }
 
 /* ---------- Jornal do Fólium ---------- */

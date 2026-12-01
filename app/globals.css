@@ -2824,6 +2824,57 @@ html { scroll-padding-top: 84px; }
 /* Botão "Salvar talento" no perfil */
 .botao-salvar-talento { gap: 8px; }
 .botao-salvar-talento.salvo-ativo { border-color: var(--verde-folio); color: var(--verde-folio-escuro); background: rgba(79, 122, 58, 0.1); }
+.botao-salvar-talento svg { flex: none; }
+.botao-salvar-talento.salvo-ativo svg { color: var(--cobre-texto); }
+.link-favoritos { font-size: var(--t-sec); }
+
+/* Favoritos (contratante Premium): estrela sobre a foto do cartão, fora do link. */
+.polaroide-com-estrela { position: relative; display: grid; transition: translate var(--mov-rapido) ease-out, rotate var(--mov-rapido) ease-out; }
+.grade-alunos .polaroide-com-estrela > .polaroide { rotate: none; translate: none; }
+.grade-alunos .polaroide-com-estrela:nth-child(3n + 1) { rotate: -1.2deg; }
+.grade-alunos .polaroide-com-estrela:nth-child(3n + 2) { rotate: 0.8deg; }
+.grade-alunos .polaroide-com-estrela:nth-child(3n) { rotate: -0.4deg; }
+.grade-alunos .polaroide-com-estrela:hover,
+.grade-alunos .polaroide-com-estrela:focus-within { rotate: 0deg; translate: 0 var(--elevar); }
+.botao-favorito-cartao {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.94);
+  color: var(--verde-musgo);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(47, 62, 42, 0.18);
+  transition: transform var(--mov-rapido) ease-out, background var(--mov-rapido) ease-out;
+}
+.botao-favorito-cartao:hover { transform: scale(1.06); }
+.botao-favorito-cartao:focus-visible { outline: 3px solid var(--marrom-cobre); outline-offset: 2px; }
+.botao-favorito-cartao.favorito-ativo { color: var(--cobre-texto); border-color: var(--cobre-texto); }
+.botao-favorito-cartao:disabled { cursor: progress; opacity: 0.7; }
+.erro-favorito-cartao { position: absolute; left: 10px; right: 10px; top: 66px; padding: 6px 10px; background: #fffdf8; border-radius: 8px; font-size: var(--t-pequeno); }
+.janela-favoritos .trava-premium { margin-top: 12px; }
+.janela-favoritos-rodape { display: flex; justify-content: flex-end; margin-top: 14px; }
+
+/* Lista de favoritos no painel: cartão + anotação só do contratante. */
+.lista-favoritos { list-style: none; margin: 0; padding: 0; }
+.favoritos-topo { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
+.favoritos-topo .campo-busca-favoritos { flex: 1 1 220px; max-width: 360px; }
+.favorito-item { display: grid; gap: 10px; align-content: start; }
+.favorito-nota { display: grid; gap: 6px; padding: 12px; border: 1px dashed var(--linha); border-radius: 10px; background: #fffdf8; }
+.favorito-nota label { font-size: var(--t-sec); font-weight: var(--peso-forte); }
+.favorito-nota textarea { min-height: 64px; resize: vertical; }
+.favorito-nota-acoes { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+@media (prefers-reduced-motion: reduce) {
+  .polaroide-com-estrela, .botao-favorito-cartao { transition: none; }
+  .grade-alunos .polaroide-com-estrela:hover, .grade-alunos .polaroide-com-estrela:focus-within { translate: none; }
+  .botao-favorito-cartao:hover { transform: none; }
+}
 .publicar-destaque { padding: 10px 12px; border: 1px dashed var(--cobre-texto); border-radius: 10px; }
 
 /* Planos por tipo de conta */

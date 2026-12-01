@@ -171,7 +171,7 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes, voltar = false }: {
                 Baixar currículo (PDF)
               </LinkSeguro>
             )}
-            <SalvarTalento slug={aluno.slug} />
+            <SalvarTalento slug={aluno.slug} nome={aluno.nome} />
             <div className="compartilhar">
               <CopiarLink url={aluno.real ? caminhoCurto(aluno.slug) : undefined} />
             </div>
