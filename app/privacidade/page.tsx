@@ -52,6 +52,12 @@ const TRATAMENTOS: { dado: string; finalidade: string; base: string; prazo: stri
     prazo: "Enquanto a conta existir. Avaliações que você escreveu ficam sem o seu login",
   },
   {
+    dado: "Estágios e horas por semana",
+    finalidade: "Organizar o estágio entre empresa e aluno: dados do estágio, quem marcou que assinou o termo e frequência. Sem CPF, RG nem o termo assinado",
+    base: "Execução de contrato (art. 7º, V)",
+    prazo: "Enquanto a conta existir. Se uma das contas for excluída, os registros do estágio dela somem",
+  },
+  {
     dado: "Denúncias, pedidos de ajuda, provas, aceite dos termos e suspensões",
     finalidade: "Proteger as pessoas, apurar casos e se defender em processos",
     base: "Legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI)",
@@ -128,6 +134,7 @@ export default function Privacidade() {
           <li><strong>Aluno:</strong> o que você coloca no portfólio: nome, curso, semestre, cidade, foto, trabalhos, serviços, valores, contatos, experiências, certificados e currículo.</li>
           <li><strong>Contratante:</strong> nome, empresa, cidade, contato, vagas publicadas e talentos salvos.</li>
           <li><strong>Mensagens:</strong> o texto das conversas entre contratante e aluno e quem você bloqueou.</li>
+          <li><strong>Estágios:</strong> dados que a empresa registra sobre o estágio (área, atividades, faculdade, supervisor, jornada, datas, bolsa), quem marcou que assinou o termo e as horas de cada semana. Só as duas partes veem. O Fólium não guarda CPF, RG, endereço nem o termo assinado: o documento oficial fica com a faculdade e a empresa.</li>
           <li><strong>Combinados e avaliações:</strong> propostas entre aluno e contratante (o que foi combinado, prazo e valor) e as notas que um deu ao outro.</li>
           <li><strong>Segurança:</strong> pedidos de ajuda e denúncias (relato, prints, andamento, defesa da outra parte e decisão da equipe), a data em que você aceitou os termos e o código de conduta e, se houver, suspensões.</li>
           <li><strong>Pesquisa de satisfação:</strong> suas notas e comentários, só para a equipe. O comentário só aparece no site como depoimento se você autorizar, e você pode retirar a autorização quando quiser na página Feedback.</li>
