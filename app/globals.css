@@ -3250,6 +3250,9 @@ html { scroll-padding-top: 84px; }
 /* Importar currículo */
 .importar-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0; }
 .importar-curriculo { width: min(680px, calc(100vw - 24px)); }
+.abas-importar { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid var(--linha, currentColor); }
+.abas-importar button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: inherit; cursor: pointer; color: inherit; opacity: 0.7; }
+.abas-importar button.ativa { border-bottom-color: currentColor; opacity: 1; font-weight: 600; }
 .importar-lista ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .importar-lista .opcao { align-items: flex-start; border-radius: 12px; width: 100%; }
 .importar-lista .opcao > span { display: grid; gap: 2px; min-width: 0; }
