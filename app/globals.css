@@ -4142,3 +4142,18 @@ html { scroll-padding-top: 84px; }
   .conversa-form { flex-direction: column; align-items: stretch; }
   .balao { max-width: 92%; }
 }
+
+/* Estágios: termo modelo, assinaturas e horas */
+.estagio-assinaturas, .estagio-horas-lista { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.estagio-horas h3 { font-size: var(--t-tit-p); margin: 14px 0 6px; }
+.termo-estagio { margin-top: 14px; padding: 18px 20px; border: 1px solid var(--linha); border-radius: 10px; background: var(--creme-papel); font-size: var(--t-sec); line-height: 1.6; }
+.termo-estagio h3 { margin-top: 0; }
+.termo-estagio ol { padding-left: 1.2em; display: grid; gap: 6px; }
+.termo-aviso { padding: 8px 10px; border-left: 4px solid var(--marrom-cobre); }
+.termo-assinaturas { display: grid; gap: 22px; margin-top: 24px; }
+@media print {
+  body.imprimindo-termo .estagios-lista > *:not(.imprimindo) { display: none !important; }
+  body.imprimindo-termo .imprimindo > *:not(.termo-estagio) { display: none !important; }
+  body.imprimindo-termo .container > :not(.estagios-lista), body.imprimindo-termo .cabecalho-arquivo { display: none !important; }
+  .termo-estagio { border: 0; background: #fff; font-size: 11pt; padding: 0; }
+}
