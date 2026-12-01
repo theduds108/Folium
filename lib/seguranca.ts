@@ -32,7 +32,7 @@ export type TipoOcorrencia = "ajuda" | "denuncia";
 export type StatusOcorrencia = "aberta" | "em_analise" | "aguardando_defesa" | "resolvida" | "arquivada";
 export type Decisao = "arquivada" | "advertencia" | "suspensao" | "banimento" | "ma_fe";
 /** De onde veio a denúncia: dentro de um combinado ou antes dele (convite, vaga, portfólio). */
-export type OrigemOcorrencia = "combinado" | "convite" | "vaga" | "perfil";
+export type OrigemOcorrencia = "combinado" | "convite" | "vaga" | "perfil" | "conversa";
 
 export type Ocorrencia = {
   id: string;
@@ -40,6 +40,8 @@ export type Ocorrencia = {
   combinado_id: string | null;
   origem?: OrigemOcorrencia;
   contexto?: string;
+  /** Últimas mensagens da conversa denunciada (só a equipe lê). */
+  trecho_conversa?: { de: "aluno" | "contratante"; texto: string; em: string }[];
   autor_id: string | null;
   alvo_id: string | null;
   autor_lado: "aluno" | "contratante" | "";
@@ -67,7 +69,8 @@ export type LigacaoDenuncia =
   | { combinado_id: string }
   | { convite_id: string }
   | { oportunidade_id: string }
-  | { perfil_id: string };
+  | { perfil_id: string }
+  | { conversa_id: string };
 
 export type NovaOcorrencia = {
   tipo: TipoOcorrencia;
@@ -104,12 +107,13 @@ export async function registrarOcorrencia(o: NovaOcorrencia) {
   const sb = supabase();
   if (!sb) throw new Error("Banco não configurado");
   const l = o.ligacao;
-  const origem: OrigemOcorrencia = "combinado_id" in l ? "combinado" : "convite_id" in l ? "convite" : "oportunidade_id" in l ? "vaga" : "perfil";
+  const origem: OrigemOcorrencia = "combinado_id" in l ? "combinado" : "conversa_id" in l ? "conversa" : "convite_id" in l ? "convite" : "oportunidade_id" in l ? "vaga" : "perfil";
   const { error } = await sb.from("ocorrencias").insert({
     tipo: o.tipo,
     origem,
     combinado_id: "combinado_id" in l ? l.combinado_id : null,
     convite_id: "convite_id" in l ? l.convite_id : null,
+    conversa_id: "conversa_id" in l ? l.conversa_id : null,
     oportunidade_id: "oportunidade_id" in l ? l.oportunidade_id : null,
     // No portfólio, o banco precisa saber de quem é. Nos outros casos, ele mesmo preenche.
     alvo_id: "perfil_id" in l ? l.perfil_id : null,

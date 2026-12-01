@@ -49,6 +49,7 @@ O projeto começa na UNISAGRADO, em parceria com a instituição, e tem como vis
 | **Guia de preços** | Referência de quanto cobrar por serviço, com calculadora, e dicas de segurança para fechar um trabalho. |
 | **Planos** | Grátis e Premium para alunos e contratantes, além de licença institucional. |
 | **Jornal do Fólium** | Edição semanal com vagas, talentos em destaque e matérias para quem está começando. |
+| **Alertas por e-mail** | Opcional e desligado por padrão: o aluno recebe só vagas que combinam com o portfólio e o contratante, alunos que combinam com as vagas dele, com link para parar de receber. |
 | **Tour guiado** | Apresenta o site na primeira visita, uma única vez por conta. |
 | **Feedback e denúncias** | Aba de feedback em todas as páginas (que também chega por e-mail para a equipe) e denúncia de perfis, com limite contra abuso. |
 | **App instalável (PWA)** | Funciona no navegador e pode ser instalado no celular ou no computador, sem loja de aplicativos. |
