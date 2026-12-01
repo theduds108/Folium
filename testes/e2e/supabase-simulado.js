@@ -210,6 +210,14 @@ const server = http.createServer((req, res) => {
         if (!novo) return send(res, 400, { code: "P0001", message: "Essa mudança não é possível agora" });
         c.status = novo; return send(res, 200, novo);
       }
+      if (fn === "contatos_das_vagas") {
+        // Contato da vaga: dono, equipe, candidato ou convidado (como no banco).
+        const me = who(req); if (!me) return send(res, 401, { message: "JWT expired" });
+        const equipe = (db.equipe || []).some((e) => e.id === me.id);
+        return send(res, 200, (db.oportunidades || []).filter((o) => (body.p_ids || []).includes(o.id) && (equipe || o.autor_id === me.id
+          || (db.interesses || []).some((i) => i.oportunidade_id === o.id && i.perfil_id === me.id)
+          || (db.convites || []).some((c) => c.oportunidade_id === o.id && c.perfil_id === me.id))).map((o) => ({ id: o.id, contato: o.contato || "" })));
+      }
       if (fn === "contatos_perfis") {
         // Contratante com aprovada_em = null está em análise: só vê os próprios (nenhum).
         const me = who(req); if (!me) return send(res, 401, { message: "JWT expired" });

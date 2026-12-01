@@ -462,7 +462,7 @@ type LinhaOportunidade = {
   id: string;
   titulo: string;
   empresa: string;
-  contato: string;
+  contato?: string;
   tipo: Oportunidade["tipo"];
   servico: string;
   cidade: string;
@@ -473,6 +473,27 @@ type LinhaOportunidade = {
   destaque: boolean;
   status: "pendente" | "aprovada" | "recusada";
 };
+
+/** Colunas da vaga que qualquer conta lê. O contato vem de contatos_das_vagas() (dono, equipe, candidato e convidado). */
+export const COLUNAS_VAGA = "id, titulo, empresa, tipo, servico, cidade, orcamento, prazo, descricao, criada_em, destaque, status";
+
+/** Preenche o contato das vagas que a pessoa pode ver. Se a função ainda não existe no banco, deixa em branco. */
+export async function comContatosDeVagas<T extends { id: string; contato?: string }>(vagas: T[]): Promise<T[]> {
+  const sb = supabase();
+  if (!sb || !vagas.length) return vagas;
+  const r = await sb.rpc("contatos_das_vagas", { p_ids: vagas.map((v) => v.id) });
+  if (r.error || !r.data) return vagas;
+  const porId = new Map((r.data as { id: string; contato: string }[]).map((c) => [c.id, c.contato]));
+  return vagas.map((v) => ({ ...v, contato: porId.get(v.id) ?? v.contato ?? "" }));
+}
+
+/** Contato de uma vaga só (depois de candidatar). Vazio se a pessoa ainda não pode ver. */
+export async function contatoDaVaga(id: string): Promise<string> {
+  const sb = supabase();
+  if (!sb) return "";
+  const r = await sb.rpc("contatos_das_vagas", { p_ids: [id] });
+  return (r.data as { contato: string }[] | null)?.[0]?.contato ?? "";
+}
 
 function tempoDesde(iso: string) {
   const dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -489,7 +510,7 @@ export async function listarOportunidadesReais(lancarErro = false): Promise<Opor
   if (!sb) return [];
   const { data, error } = await sb
     .from("oportunidades")
-    .select("*")
+    .select(COLUNAS_VAGA)
     .eq("status", "aprovada")
     .order("destaque", { ascending: false })
     .order("criada_em", { ascending: false })
@@ -499,7 +520,7 @@ export async function listarOportunidadesReais(lancarErro = false): Promise<Opor
     if (lancarErro) throw traduzirErro(error);
     return [];
   }
-  return (data as LinhaOportunidade[]).map(paraOportunidade);
+  return (await comContatosDeVagas((data as unknown as LinhaOportunidade[]).map((o) => ({ ...o, id: o.id })))).map(paraOportunidade);
 }
 
 function paraOportunidade(o: LinhaOportunidade): Oportunidade {
@@ -514,7 +535,7 @@ function paraOportunidade(o: LinhaOportunidade): Oportunidade {
     prazo: o.prazo || "A combinar",
     descricao: o.descricao,
     publicadaHa: tempoDesde(o.criada_em),
-    contato: o.contato,
+    contato: o.contato ?? "",
     real: true,
     destaque: !!o.destaque,
   };
@@ -708,14 +729,14 @@ export async function minhasVagas(): Promise<MinhaVaga[]> {
   if (!u.user) return [];
   const { data, error } = await sb
     .from("oportunidades")
-    .select("*, interesses(count)")
+    .select(`${COLUNAS_VAGA}, interesses(count)`)
     .eq("autor_id", u.user.id)
     .order("criada_em", { ascending: false });
   if (error) {
     console.error("Erro ao listar minhas vagas", error);
     return [];
   }
-  return (data as (LinhaOportunidade & { interesses: { count: number }[] })[]).map((o) => ({
+  return (await comContatosDeVagas(data as unknown as (LinhaOportunidade & { interesses: { count: number }[] })[])).map((o) => ({
     ...paraOportunidade(o),
     status: o.status,
     interessados: o.interesses?.[0]?.count ?? 0,

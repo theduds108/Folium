@@ -166,8 +166,7 @@ folium/
 ## Próximos passos
 
 - Domínio próprio.
-- Painel de administração (hoje a aprovação de vagas e a análise de denúncias são feitas pelo painel do Supabase).
-- Perfil em destaque nas buscas e estatísticas de visitas para o plano Premium.
+- Perfil em destaque nas buscas para o plano Premium, sem mudar a ordem da lista (a definir).
 - Expansão para outros centros universitários da região.
 
 ---
