@@ -4099,12 +4099,16 @@ html { scroll-padding-top: 84px; }
 .nv-meta { display: flex; align-items: center; gap: 10px; font-size: var(--t-pequeno); color: var(--texto-suave); }
 .nv-selo { background: var(--cobre-botao); color: #fff; border-radius: 999px; padding: 1px 9px; font-weight: var(--peso-forte); }
 
-/* Alertas por e-mail (01/12/2026) */
-.cartao-alertas { display: grid; gap: 6px; margin: 16px 0; padding: 14px 16px; border-left: 4px solid var(--verde-musgo); }
+/* Alertas por e-mail (01/12/2026): tela compacta, opções lado a lado */
+.alertas-pagina { max-width: 520px; margin: 0 auto 32px; }
+.cartao-alertas { display: grid; gap: 12px; margin: 0; padding: 16px; border-left: 4px solid var(--verde-musgo); }
+.cartao-alertas-resumo { gap: 4px; margin: 12px 0; }
 .cartao-alertas p, .cartao-alertas h2 { margin: 0; }
-.cartao-alertas legend { font-weight: var(--peso-forte); padding: 0; margin-bottom: 6px; }
-.cartao-alertas .opcoes { display: grid; gap: 8px; }
-.cartao-alertas .opcao { display: flex; align-items: center; gap: 8px; }
+.alertas-grupo { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.alertas-grupo legend { font-size: var(--t-sec); font-weight: var(--peso-forte); padding: 0; margin-bottom: 6px; }
+.cartao-alertas .opcoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.cartao-alertas .opcao { padding: 6px 12px; min-height: 40px; }
+.alertas-dica { color: var(--texto-suave); font-size: var(--t-pequeno); }
 
 /* ---------- Mensagens entre contratante e aluno (app/mensagens) ---------- */
 .mensagens { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 20px; align-items: start; }
