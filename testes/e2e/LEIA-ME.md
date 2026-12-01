@@ -43,3 +43,4 @@ Cada linha sai como `PASS` ou `FAIL`. As capturas de tela ficam em `testes/e2e/c
 | 22-estagios | empresa registra estágio (barra mais de 30 h/semana, mais de 2 anos e falta de seguro), aluna aceita, modelo de termo com CPF/RG em branco, assinaturas marcadas, horas por semana com confirmação, relatório e encerramento |
 | 20-mensagens | contratante aprovado escreve pelo portfólio, limite de 3 antes da resposta, aluna responde, aviso de mensagem nova, sem contatos na conversa, denúncia com trecho, bloquear/desbloquear, contratante em análise sem botão |
 | 24-candidaturas | candidatura com um clique, "Minhas candidaturas", empresa vê candidatos (abrir marca como vista), muda para em processo e encerra com motivo pronto, aluna vê o status e a bolinha no menu, sem rolagem lateral |
+| 25-talentos-ordem-estavel | Talentos em ordem estável: mais novos no Fólium primeiro, editar o perfil não muda a posição, quem acabou de entrar vai para o topo |
