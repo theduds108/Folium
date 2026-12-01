@@ -775,9 +775,9 @@ a:focus-visible {
 
 .campo .opcao input,
 .filtro-check input {
-  width: 18px;
-  height: 18px;
-  min-height: 0;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
   padding: 0;
   flex: none;
 }
@@ -2263,7 +2263,7 @@ html { scroll-padding-top: 84px; }
   font-size: clamp(1.4rem, 4vw, 2.4rem);
   line-height: 1;
   text-transform: uppercase;
-  color: var(--creme-papel);
+  color: #fff;
   text-align: center;
   padding: 0 8%;
 }
@@ -3873,7 +3873,7 @@ html { scroll-padding-top: 84px; }
 /* Segurança das pessoas (12/11/2026): aceite, botão Preciso de ajuda, denúncias, defesa e avaliações */
 .faixa-suspensa { background: #f5e3dc; }
 .caixa-marcar { display: flex; align-items: flex-start; gap: 10px; font-size: var(--t-sec); line-height: 1.4; cursor: pointer; }
-.caixa-marcar input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--verde-musgo); }
+.caixa-marcar input { margin-top: 3px; width: 24px; height: 24px; flex: none; accent-color: var(--verde-musgo); }
 .aceite-termos { display: grid; gap: 12px; margin-top: 8px; }
 .aceite-termos .botao { justify-self: start; }
 .combinado-seguranca { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 10px; border-top: 1px dashed var(--linha); }
@@ -4157,3 +4157,21 @@ html { scroll-padding-top: 84px; }
   body.imprimindo-termo .container > :not(.estagios-lista), body.imprimindo-termo .cabecalho-arquivo { display: none !important; }
   .termo-estagio { border: 0; background: #fff; font-size: 11pt; padding: 0; }
 }
+
+/* Acessibilidade: pular para o conteúdo, alvos de toque e texto em foco */
+.pular-conteudo {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 12px 18px;
+  background: var(--verde-musgo);
+  color: #fff;
+  font-weight: var(--peso-forte);
+  border-radius: 6px;
+  transform: translateY(-200%);
+}
+.pular-conteudo:focus, .pular-conteudo:focus-visible { transform: none; outline: 3px solid var(--marrom-cobre); outline-offset: 2px; }
+main:focus { outline: 0; }
+input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px; }
+.link-texto { min-height: 24px; display: inline-flex; align-items: center; }
