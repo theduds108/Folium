@@ -253,6 +253,11 @@ const server = http.createServer((req, res) => {
           return { texto: x.comentario, autor };
         }));
       }
+      // Novidades do app (20261201190000): só publicadas e com data até hoje, sem o campo "publicada".
+      if (fn === "novidades_publicas") {
+        const hoje = new Date().toISOString().slice(0, 10);
+        return send(res, 200, (db.novidades || []).filter((x) => x.publicada && x.data <= hoje).sort((a, b) => (a.data === b.data ? (a.criado_em < b.criado_em ? 1 : -1) : a.data < b.data ? 1 : -1)).map((x) => ({ id: x.id, data: x.data, titulo: x.titulo, texto: x.texto, para: x.para, link_href: x.link_href, link_rotulo: x.link_rotulo })));
+      }
       if (fn === "parceiras_publicas") {
         return send(res, 200, (db.empresas_parceiras || []).filter((x) => x.autorizado).sort((a, b) => a.ordem - b.ordem).map((x) => ({ nome: x.nome, logo_url: x.logo_url, depoimento: x.depoimento, depoimento_autor: x.depoimento_autor })));
       }
@@ -390,6 +395,18 @@ const server = http.createServer((req, res) => {
         if (!me || !(db.equipe || []).some((e) => e.id === me.id)) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
         if (req.method === "POST") { const b = Array.isArray(body) ? body[0] : body; b.autorizado_em = b.autorizado ? new Date().toISOString() : null; b.criado_em = new Date().toISOString(); b.ordem = b.ordem ?? 0; }
         else if (body.autorizado === false) body.autorizado_em = null;
+      }
+      if (t === "novidades") {
+        // Tabela fechada: só a equipe lê e escreve (o público usa novidades_publicas). Link só interno, como o check do banco.
+        // Sem cabeçalho de login = o próprio teste preparando dados (como rodar SQL direto no banco).
+        const me = who(req); const preparo = !req.headers.authorization;
+        if (!preparo && (!me || !(db.equipe || []).some((e) => e.id === me.id))) return req.method === "GET" ? volta([]) : send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+        if (req.method === "POST" || req.method === "PATCH") {
+          for (const b of (Array.isArray(body) ? body : [body])) {
+            if (b.link_href && (!/^\/[A-Za-z0-9/_?=&#.-]*$/.test(b.link_href) || b.link_href.startsWith("//"))) return send(res, 400, { code: "23514", message: "violates check constraint novidades_link_href_check" });
+            if (req.method === "POST") b.criado_em = new Date().toISOString();
+          }
+        }
       }
       if (req.method === "POST" && t === "pesquisas_satisfacao") {
         // Como o gatilho preparar_pesquisa_satisfacao: tipo vem da conta, nada nasce publicado, 1 a cada 30 dias.
