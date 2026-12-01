@@ -1,7 +1,7 @@
 // Leitura e gravação no banco (Supabase). Tudo aqui roda no navegador.
 // No modo demonstração (sem .env.local) as funções devolvem listas vazias.
 
-import type { Aluno, Certificado, Coautor, Experiencia, Formacao, Idioma, Links, Trabalho } from "./data";
+import type { Aluno, Certificado, Coautor, Experiencia, Formacao, Idioma, Links, RecomendacaoPublica, Trabalho } from "./data";
 import type { Oportunidade } from "./conteudo";
 import type { PerfilParaVagas } from "./compatibilidade";
 import { supabase } from "./supabase";
@@ -148,7 +148,11 @@ export function paraAluno(p: PerfilComTrabalhos): Aluno {
 const CAMPOS_PERFIL = "id, slug, nome, curso, semestre, cidade, bio, servicos, habilidades, valor_referencia, foto_url, disponivel, publicado, titulo, sobre_longo, conclusao, formacao, modalidades, tipos_vaga, links, experiencias, idiomas, link_publico, trabalhos!perfil_id(*)" as const;
 /** Banco sem a coluna formacao (SQL de 13/11 ainda não rodado): lê o resto, como antes. */
 const CAMPOS_SEM_FORMACAO = CAMPOS_PERFIL.replace(" formacao,", "");
-let semFormacao = false;
+/** Quando o banco recusou a coluna formacao (permissão ou coluna ausente): evita repetir a consulta por 2 min nas listas. */
+let semFormacaoAte = 0;
+const semFormacao = () => Date.now() < semFormacaoAte;
+const recusouFormacao = (e: { message?: string; code?: string } | null) =>
+  !!e && (["42501", "42703", "PGRST204", "PGRST200"].includes(e.code ?? "") || /formacao|permission denied/i.test(e.message ?? ""));
 const colunaAusente = (e: { message?: string } | null, coluna: string) => !!e && new RegExp(coluna).test(e.message ?? "");
 
 /**
@@ -157,27 +161,28 @@ const colunaAusente = (e: { message?: string } | null, coluna: string) => !!e &&
  * simples, e no último lê os trabalhos numa consulta separada. A lista de portfólios nunca
  * some por causa de uma mudança no banco.
  */
-async function lerPerfis<T>(consulta: (campos: string) => PromiseLike<{ data: T; error: { message?: string; code?: string } | null }>) {
+async function lerPerfis<T>(
+  consulta: (campos: string) => PromiseLike<{ data: T; error: { message?: string; code?: string } | null }>,
+  /** O editor sempre tenta ler a formação, sem aproveitar uma recusa recente de outra página. */
+  insistir = false,
+) {
   const semEmbed = (c: string) => c.replace(", trabalhos!perfil_id(*)", "");
   // Do mais completo ao mais simples. A formação sai cedo: sem permissão de leitura ou sem a
   // coluna, o banco recusa a consulta inteira.
   const tentativas = [
-    ...(semFormacao ? [] : [CAMPOS_PERFIL, CAMPOS_PERFIL.replace("!perfil_id", "")]),
+    ...(semFormacao() && !insistir ? [] : [CAMPOS_PERFIL, CAMPOS_PERFIL.replace("!perfil_id", "")]),
     CAMPOS_SEM_FORMACAO,
     CAMPOS_SEM_FORMACAO.replace("!perfil_id", ""),
   ];
   for (const campos of tentativas) {
     const r = await consulta(campos);
-    if (!r.error) {
-      if (!campos.includes("formacao")) semFormacao = true;
-      return r;
-    }
+    if (!r.error) return { ...r, formacaoLida: campos.includes("formacao") };
+    if (campos.includes("formacao") && recusouFormacao(r.error)) semFormacaoAte = Date.now() + 120_000;
     console.error("Leitura de perfis falhou, tentando de outro jeito", campos.includes("formacao") ? "(com formação)" : "(sem formação)", r.error);
   }
   // Último recurso: perfis sem os trabalhos e os trabalhos numa consulta separada.
   const r3 = await consulta(semEmbed(CAMPOS_SEM_FORMACAO));
-  if (r3.error || !r3.data) return r3;
-  semFormacao = true;
+  if (r3.error || !r3.data) return { ...r3, formacaoLida: false };
   const sb = supabase();
   const lista = (Array.isArray(r3.data) ? r3.data : [r3.data]) as { id: string; trabalhos?: TrabalhoBanco[] }[];
   if (sb && lista.length) {
@@ -186,7 +191,7 @@ async function lerPerfis<T>(consulta: (campos: string) => PromiseLike<{ data: T;
     for (const x of (t.data ?? []) as (TrabalhoBanco & { perfil_id: string })[]) porPerfil.set(x.perfil_id, [...(porPerfil.get(x.perfil_id) ?? []), x]);
     for (const p of lista) p.trabalhos = porPerfil.get(p.id) ?? [];
   }
-  return r3;
+  return { ...r3, formacaoLida: false };
 }
 
 type Contatos = Pick<PerfilBanco, "id" | "whatsapp" | "email_contato" | "curriculo_url" | "certificados">;
@@ -245,19 +250,20 @@ export async function buscarAlunoReal(slug: string): Promise<Aluno | null> {
   // Falha de rede ou do banco: avisa quem chamou, para não confundir com "portfólio não encontrado".
   if (error) throw traduzirErro(error);
   if (!data) return null;
-  const [[completo], collabs] = await Promise.all([comContatos([data as unknown as PerfilComTrabalhos]), collabsDoPerfil(slug)]);
-  return { ...paraAluno(completo!), collabs };
+  const [[completo], collabs, recomendacoes] = await Promise.all([comContatos([data as unknown as PerfilComTrabalhos]), collabsDoPerfil(slug), recomendacoesDoPerfil(slug)]);
+  return { ...paraAluno(completo!), collabs, recomendacoes };
 }
 
 /** Perfil e trabalhos do usuário logado, para o editor. */
 export async function meuPerfil(userId: string) {
   const sb = supabase();
   if (!sb) return null;
-  const { data, error } = await lerPerfis((campos) => sb.from("perfis").select(campos).eq("id", userId).maybeSingle());
+  const { data, error, formacaoLida } = await lerPerfis((campos) => sb.from("perfis").select(campos).eq("id", userId).maybeSingle(), true);
   if (error) throw error;
   if (!data) return null;
   const [completo] = await comContatos([data as unknown as PerfilComTrabalhos]);
-  return completo!;
+  // formacaoLida = false: o banco recusou ler a formação (SQL de 13/11 não rodado ou leitura sem permissão).
+  return { ...completo!, formacaoLida };
 }
 
 /**
@@ -305,6 +311,7 @@ export async function salvarPerfil(
 
   let slug = perfil.slug || criarSlug(perfil.nome);
   let dados: typeof perfil = perfil;
+  let formacaoGravada = "formacao" in perfil;
   for (let tentativa = 0; ; tentativa++) {
     // Atualiza se já existe; senão cria. (Sem upsert: o upsert pediria leitura das colunas de
     // contato, que o banco só libera pela função contatos_perfis.) Com login conferido, prazo e
@@ -331,6 +338,7 @@ export async function salvarPerfil(
       const { formacao: _semColuna, ...resto } = dados;
       void _semColuna;
       dados = resto;
+      formacaoGravada = false;
       continue;
     }
     // O perfil já existe, mas a resposta da gravação anterior se perdeu no caminho: atualiza de novo.
@@ -373,7 +381,7 @@ export async function salvarPerfil(
   );
   // A função nova (SQL de 13/11, collab) devolve os ids na ordem: o editor guarda para a próxima
   // gravação atualizar os mesmos trabalhos e os convites de collab não se perderem.
-  if (!rpc.error) return { slug, idsTrabalhos: Array.isArray(rpc.data) ? (rpc.data as string[]) : null };
+  if (!rpc.error) return { slug, idsTrabalhos: Array.isArray(rpc.data) ? (rpc.data as string[]) : null, formacaoGravada };
   if (!funcaoAusente(rpc.error)) throw traduzirErro(rpc.error);
 
   // Banco ainda sem a função (SQL de 11/11 não rodado): troca em duas etapas e, se a gravação
@@ -392,7 +400,7 @@ export async function salvarPerfil(
       throw traduzirErro(error);
     }
   }
-  return { slug, idsTrabalhos: null };
+  return { slug, idsTrabalhos: null, formacaoGravada };
 }
 
 /**
@@ -546,7 +554,7 @@ export async function meusInteresses(perfilId: string): Promise<string[]> {
   return (data ?? []).map((l) => l.oportunidade_id as string);
 }
 
-export async function denunciar(alvoTipo: "perfil" | "oportunidade", alvo: string, motivo: string, detalhes: string) {
+export async function denunciar(alvoTipo: "perfil" | "oportunidade" | "recomendacao", alvo: string, motivo: string, detalhes: string) {
   const sb = supabase();
   if (!sb) return;
   const { error } = await sb.from("denuncias").insert({ alvo_tipo: alvoTipo, alvo, motivo, detalhes });
@@ -712,39 +720,93 @@ export async function minhasVagas(): Promise<MinhaVaga[]> {
 
 const CHAVE_SALVOS_DEMO = "folium-demo-salvos";
 
-/** Endereços (slugs) dos talentos salvos pelo contratante. */
-export async function listarSalvos(): Promise<string[]> {
-  const sb = supabase();
-  if (!sb) {
-    try {
-      return JSON.parse(localStorage.getItem(CHAVE_SALVOS_DEMO) ?? "[]") as string[];
-    } catch {
-      return [];
-    }
+/** Talento nos favoritos do contratante Premium. A nota é uma anotação só dele. */
+export type Favorito = { slug: string; nota: string; criadoEm: string };
+
+/** Tamanho máximo da anotação (o banco confere o mesmo limite). */
+export const NOTA_FAVORITO_MAX = 200;
+
+function lerFavoritosDemo(): Favorito[] {
+  try {
+    const bruto = JSON.parse(localStorage.getItem(CHAVE_SALVOS_DEMO) ?? "[]") as (string | Favorito)[];
+    // Versões antigas guardavam só o endereço.
+    return bruto.map((f) => (typeof f === "string" ? { slug: f, nota: "", criadoEm: "" } : f));
+  } catch {
+    return [];
   }
-  const { data, error } = await sb.from("salvos").select("perfil_slug").order("criado_em", { ascending: false });
-  if (error) return [];
-  return (data as { perfil_slug: string }[]).map((l) => l.perfil_slug);
 }
 
+function gravarFavoritosDemo(lista: Favorito[]) {
+  try {
+    localStorage.setItem(CHAVE_SALVOS_DEMO, JSON.stringify(lista));
+  } catch {
+    /* sem armazenamento */
+  }
+}
+
+/**
+ * Favoritos do contratante, do mais novo para o mais antigo.
+ * O banco só devolve as linhas do próprio dono, e só enquanto o Premium estiver em vigor.
+ * null = não deu para carregar (internet).
+ */
+export async function listarFavoritos(): Promise<Favorito[] | null> {
+  const sb = supabase();
+  if (!sb) return lerFavoritosDemo();
+  const { data, error } = await sb.from("salvos").select("perfil_slug, nota, criado_em").order("criado_em", { ascending: false });
+  if (error) {
+    console.error("Erro ao listar favoritos", error);
+    return null;
+  }
+  return (data as { perfil_slug: string; nota: string | null; criado_em: string }[]).map((l) => ({
+    slug: l.perfil_slug,
+    nota: l.nota ?? "",
+    criadoEm: l.criado_em,
+  }));
+}
+
+/** Endereços (slugs) dos talentos favoritos do contratante. */
+export async function listarSalvos(): Promise<string[]> {
+  return ((await listarFavoritos()) ?? []).map((f) => f.slug);
+}
+
+/** Põe ou tira um talento dos favoritos. */
 export async function alternarSalvo(slug: string, salvar: boolean) {
   const sb = supabase();
   if (!sb) {
-    const atual = await listarSalvos();
-    const nova = salvar ? [slug, ...atual.filter((s) => s !== slug)] : atual.filter((s) => s !== slug);
-    try {
-      localStorage.setItem(CHAVE_SALVOS_DEMO, JSON.stringify(nova));
-    } catch {
-      /* sem armazenamento */
-    }
+    const atual = lerFavoritosDemo();
+    const antigo = atual.find((f) => f.slug === slug);
+    const resto = atual.filter((f) => f.slug !== slug);
+    gravarFavoritosDemo(salvar ? [antigo ?? { slug, nota: "", criadoEm: new Date().toISOString() }, ...resto] : resto);
     return;
   }
   const { data: u } = await sb.auth.getUser();
-  if (!u.user) throw new Error("Entre para salvar talentos.");
+  if (!u.user) throw new Error("Entre para favoritar talentos.");
   const r = salvar
-    ? await sb.from("salvos").upsert({ contratante_id: u.user.id, perfil_slug: slug }, { ignoreDuplicates: true })
+    ? await sb.from("salvos").upsert({ contratante_id: u.user.id, perfil_slug: slug }, { onConflict: "contratante_id,perfil_slug", ignoreDuplicates: true })
     : await sb.from("salvos").delete().eq("contratante_id", u.user.id).eq("perfil_slug", slug);
-  if (r.error) throw traduzirErro(r.error);
+  if (r.error) {
+    // RLS: a conta não é Premium (ou o Premium venceu) ou o limite de favoritos foi atingido.
+    if (r.error.code === "42501") throw new Error("Os favoritos são do plano Premium.");
+    if (/limite de favoritos/i.test(r.error.message)) throw new Error(r.error.message);
+    throw traduzirErro(r.error);
+  }
+}
+
+/** Guarda a anotação do contratante sobre um favorito (só ele vê). */
+export async function salvarNotaFavorito(slug: string, nota: string) {
+  const texto = nota.trim().slice(0, NOTA_FAVORITO_MAX);
+  const sb = supabase();
+  if (!sb) {
+    gravarFavoritosDemo(lerFavoritosDemo().map((f) => (f.slug === slug ? { ...f, nota: texto } : f)));
+    return;
+  }
+  const { data: u } = await sb.auth.getUser();
+  if (!u.user) throw new Error("Entre para anotar seus favoritos.");
+  const r = await sb.from("salvos").update({ nota: texto }).eq("contratante_id", u.user.id).eq("perfil_slug", slug);
+  if (r.error) {
+    if (r.error.code === "42501") throw new Error("Os favoritos são do plano Premium.");
+    throw traduzirErro(r.error);
+  }
 }
 
 /* ---------- Jornal do Fólium ---------- */
@@ -757,12 +819,44 @@ export type Materia = {
   linhaFina: string;
   texto: string;
   autor: string;
+  /** Curso de quem assina, ex.: "Jornalismo". Vazio para a redação. */
+  autorCurso?: string;
   imagem?: string;
+  /** Descrição da imagem para leitores de tela. */
+  imagemAlt?: string;
+  /** Matéria aberta inteira para contas do plano grátis. */
+  previa?: boolean;
+  /** Só no painel da equipe: falso = rascunho. */
+  publicada?: boolean;
   publicadaEm: string;
 };
 
-/** Matérias da equipe. O banco só devolve para assinantes Premium (regra no Supabase). */
-export async function listarMaterias(): Promise<Materia[]> {
+type LinhaMateria = {
+  id: string; publico: Materia["publico"]; editoria: string; titulo: string; linha_fina: string; texto: string; autor: string;
+  autor_curso?: string | null; imagem_url: string | null; imagem_alt?: string | null; previa?: boolean | null; publicada?: boolean; publicada_em: string;
+};
+
+const deLinhaMateria = (m: LinhaMateria): Materia => ({
+  id: m.id,
+  publico: m.publico,
+  editoria: m.editoria,
+  titulo: m.titulo,
+  linhaFina: m.linha_fina,
+  texto: m.texto,
+  autor: m.autor,
+  autorCurso: m.autor_curso || undefined,
+  imagem: m.imagem_url ?? undefined,
+  imagemAlt: m.imagem_alt || undefined,
+  previa: !!m.previa,
+  publicada: m.publicada,
+  publicadaEm: m.publicada_em,
+});
+
+/**
+ * Matérias publicadas. O banco decide o que cada conta enxerga: o Premium lê todas;
+ * conta grátis só as marcadas como prévia (regras no Supabase).
+ */
+export async function listarMaterias(limite = 12): Promise<Materia[]> {
   const sb = supabase();
   if (!sb) return [];
   const { data, error } = await sb
@@ -770,21 +864,89 @@ export async function listarMaterias(): Promise<Materia[]> {
     .select("*")
     .eq("publicada", true)
     .order("publicada_em", { ascending: false })
-    .limit(12);
+    .limit(limite);
   if (error) return [];
-  return (
-    data as { id: string; publico: Materia["publico"]; editoria: string; titulo: string; linha_fina: string; texto: string; autor: string; imagem_url: string | null; publicada_em: string }[]
-  ).map((m) => ({
-    id: m.id,
+  return (data as LinhaMateria[]).map(deLinhaMateria);
+}
+
+/** Uma matéria pelo id. Vem vazia se não existe ou se a conta não tem acesso (regra no Supabase). */
+export async function lerMateria(id: string): Promise<Materia | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.from("jornal_materias").select("*").eq("id", id).eq("publicada", true).maybeSingle();
+  if (error || !data) return null;
+  return deLinhaMateria(data as LinhaMateria);
+}
+
+/* ---------- Jornal: painel da equipe ---------- */
+
+const SQL_JORNAL = "Rode no Supabase o SQL 20261130200000_jornal_editor.sql e tente de novo.";
+
+/** Todas as matérias, rascunhos incluídos (só a equipe consegue ler). */
+export async function equipeListarMaterias(): Promise<Materia[]> {
+  const sb = supabase();
+  if (!sb) return [];
+  const { data, error } = await sb.from("jornal_materias").select("*").order("publicada_em", { ascending: false }).limit(200);
+  if (error) throw new Error(error.message);
+  return (data as LinhaMateria[]).map(deLinhaMateria);
+}
+
+export type RascunhoMateria = Omit<Materia, "id" | "publicadaEm" | "publicada"> & { id?: string; publicada: boolean; publicadaEm?: string };
+
+/** Cria ou atualiza uma matéria. Ao publicar pela primeira vez, a data de publicação passa a ser agora. */
+export async function equipeSalvarMateria(m: RascunhoMateria): Promise<void> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const linha = {
     publico: m.publico,
-    editoria: m.editoria,
-    titulo: m.titulo,
-    linhaFina: m.linha_fina,
-    texto: m.texto,
-    autor: m.autor,
-    imagem: m.imagem_url ?? undefined,
-    publicadaEm: m.publicada_em,
-  }));
+    editoria: m.editoria.trim() || "Reportagem",
+    titulo: m.titulo.trim(),
+    linha_fina: m.linhaFina.trim(),
+    texto: m.texto.trim(),
+    autor: m.autor.trim() || "Redação Fólium",
+    autor_curso: (m.autorCurso ?? "").trim(),
+    imagem_url: m.imagem || null,
+    imagem_alt: (m.imagemAlt ?? "").trim(),
+    previa: !!m.previa,
+    publicada: m.publicada,
+    ...(m.publicada ? { publicada_em: m.publicadaEm ?? new Date().toISOString() } : {}),
+  };
+  const { error } = m.id ? await sb.from("jornal_materias").update(linha).eq("id", m.id) : await sb.from("jornal_materias").insert(linha);
+  if (error) {
+    if (/autor_curso|imagem_alt|previa|schema cache|column/i.test(error.message)) throw new Error(`O Jornal ainda não foi atualizado no banco. ${SQL_JORNAL}`);
+    throw new Error(error.message);
+  }
+}
+
+export async function equipeExcluirMateria(id: string): Promise<void> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const { data, error } = await sb.from("jornal_materias").delete().eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error(`Não deu para excluir. ${SQL_JORNAL}`);
+}
+
+export type Destaques = { talento?: string; vaga?: string };
+
+/** Talento (slug) e vaga (id) escolhidos pela equipe para a edição que começa em `semana` (AAAA-MM-DD). */
+export async function listarDestaques(semana: string): Promise<Destaques> {
+  const sb = supabase();
+  if (!sb) return {};
+  const { data, error } = await sb.from("jornal_destaques").select("tipo, ref").eq("semana", semana);
+  if (error || !data) return {};
+  const r: Destaques = {};
+  for (const d of data as { tipo: "talento" | "vaga"; ref: string }[]) r[d.tipo] = d.ref;
+  return r;
+}
+
+/** Escolhe (ref preenchido) ou desfaz (ref vazio) o destaque da semana. */
+export async function equipeDefinirDestaque(tipo: "talento" | "vaga", semana: string, ref: string): Promise<void> {
+  const sb = supabase();
+  if (!sb) throw new Error("Banco não configurado");
+  const { error } = ref
+    ? await sb.from("jornal_destaques").upsert({ tipo, semana, ref, escolhido_em: new Date().toISOString() }, { onConflict: "tipo,semana" })
+    : await sb.from("jornal_destaques").delete().eq("tipo", tipo).eq("semana", semana);
+  if (error) throw new Error(/jornal_destaques|schema cache|relation/i.test(error.message) ? `O Jornal ainda não foi atualizado no banco. ${SQL_JORNAL}` : error.message);
 }
 
 /* ---------- Feedback ---------- */
@@ -852,6 +1014,17 @@ export async function exportarMeusDados(): Promise<unknown> {
     if (funcaoAusente(error)) throw new Error("O download dos dados ainda não foi ativado pela equipe. Peça pela página Feedback que mandamos em até 15 dias.");
     throw traduzirErro(error);
   }
+  // Alertas por e-mail (01/12/2026): guardados à parte; entram na cópia se o SQL deles já rodou.
+  try {
+    const a = await sb.rpc("minhas_preferencias_alertas");
+    if (!a.error && a.data && data && typeof data === "object") {
+      const { servico_ligado: _servico, ...mine } = a.data as Record<string, unknown>;
+      void _servico;
+      return { ...(data as object), alertas_por_email: mine };
+    }
+  } catch {
+    /* sem os alertas: a cópia segue só com o resto */
+  }
   return data;
 }
 
@@ -903,6 +1076,15 @@ export async function responderCollab(trabalhoId: string, aceitar: boolean, pape
   if (!sb) throw new Error("Banco não configurado");
   const { error } = await sb.rpc("responder_collab", { p_trabalho: trabalhoId, p_aceitar: aceitar, p_papel: papel.trim().slice(0, 200) });
   if (error) throw traduzirErro(error);
+}
+
+/** Recomendações aprovadas pelo aluno. Banco sem o SQL (ou falha): lista vazia, o portfólio abre igual. */
+export async function recomendacoesDoPerfil(slug: string): Promise<RecomendacaoPublica[]> {
+  const sb = supabase();
+  if (!sb) return [];
+  const { data, error } = await sb.rpc("recomendacoes_do_perfil", { p_slug: slug });
+  if (error || !Array.isArray(data)) return [];
+  return data as RecomendacaoPublica[];
 }
 
 type CollabBanco = TrabalhoBanco & { dono_nome: string; dono_slug: string };

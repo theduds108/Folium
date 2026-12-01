@@ -18,7 +18,7 @@ import { useNovidades } from "@/lib/novidades-vistas";
  * Fecha com Esc, clicando fora, no X ou ao escolher um link.
  */
 
-export type ItemMenu = { href: string; rotulo: string; dica?: string };
+export type ItemMenu = { href: string; rotulo: string; dica?: string; /** Bolinha com um número (ex.: candidaturas com novidade). */ selo?: number };
 export type GrupoMenu = { titulo: string; itens: ItemMenu[] };
 
 function ativo(pathname: string, href: string) {
@@ -33,7 +33,10 @@ export function MenuPrincipal({ grupos, logado = false }: { grupos: GrupoMenu[];
   const refBotao = useRef<HTMLButtonElement>(null);
   const refFolha = useRef<HTMLDivElement>(null);
   const idTitulo = useId();
-  const { quantidade: novidades } = useNovidades();
+  const { quantidade: novidadesApp } = useNovidades();
+  // Bolinha do botão ☰: novidades do app + avisos de itens do menu (ex.: candidaturas).
+  const avisosItens = grupos.reduce((t, g) => t + g.itens.reduce((x, i) => x + (i.selo ?? 0), 0), 0);
+  const novidades = novidadesApp + avisosItens;
 
   useEffect(() => setMontado(true), []);
 
@@ -133,7 +136,10 @@ export function MenuPrincipal({ grupos, logado = false }: { grupos: GrupoMenu[];
                             aria-current={ativo(pathname, i.href) ? "page" : undefined}
                             onClick={() => fechar(false)}
                           >
-                            <span className="menu-link-rotulo">{i.rotulo}</span>
+                            <span className="menu-link-rotulo">
+                              {i.rotulo}
+                              {!!i.selo && i.selo > 0 && <span className="selo-novas" aria-label={`${i.selo} ${i.selo === 1 ? "novidade" : "novidades"}`}>{i.selo > 9 ? "9+" : i.selo}</span>}
+                            </span>
                             {i.dica && <span className="menu-link-dica">{i.dica}</span>}
                           </Link>
                         </li>
@@ -149,7 +155,7 @@ export function MenuPrincipal({ grupos, logado = false }: { grupos: GrupoMenu[];
                       <Link href="/novidades" className={`menu-link${ativo(pathname, "/novidades") ? " ativo" : ""}`} onClick={() => fechar(false)}>
                         <span className="menu-link-rotulo">
                           Novidades do app
-                          {novidades > 0 && <span className="selo-novas">{novidades > 9 ? "9+" : novidades} {novidades === 1 ? "nova" : "novas"}</span>}
+                          {novidadesApp > 0 && <span className="selo-novas">{novidadesApp > 9 ? "9+" : novidadesApp} {novidadesApp === 1 ? "nova" : "novas"}</span>}
                         </span>
                         <span className="menu-link-dica">O que mudou no Fólium</span>
                       </Link>
@@ -173,6 +179,11 @@ export function MenuPrincipal({ grupos, logado = false }: { grupos: GrupoMenu[];
                       <li>
                         <Link href="/senha" className={`menu-link${ativo(pathname, "/senha") ? " ativo" : ""}`} onClick={() => fechar(false)}>
                           <span className="menu-link-rotulo">Trocar usuário ou senha</span>
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/alertas" className={`menu-link${ativo(pathname, "/alertas") ? " ativo" : ""}`} onClick={() => fechar(false)}>
+                          <span className="menu-link-rotulo">Alertas por e-mail</span>
                         </Link>
                       </li>
                       <li>

@@ -9,13 +9,28 @@ import type { Materia } from "./repositorio";
 const INICIO = Date.UTC(2026, 10, 2);
 const SEMANA = 7 * 86_400_000;
 
+const fmt = (t: number) => new Date(t).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Edição que contém a data (a de hoje, se não passar nada). */
 export function edicaoAtual(agora = new Date()) {
   const hoje = Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate());
   const diaSemana = (new Date(hoje).getUTCDay() + 6) % 7; // segunda = 0
   const segunda = hoje - diaSemana * 86_400_000;
   const numero = Math.max(1, Math.floor((segunda - INICIO) / SEMANA) + 1);
-  const data = new Date(segunda).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  return { numero, data };
+  /** Segunda-feira da edição, AAAA-MM-DD (chave dos destaques da semana). */
+  const semana = new Date(segunda).toISOString().slice(0, 10);
+  return { numero, data: fmt(segunda), semana };
+}
+
+/** Dados de uma edição pelo número (1 = semana de 2/11/2026). */
+export function edicaoNumero(numero: number) {
+  const segunda = INICIO + (numero - 1) * SEMANA;
+  return { numero, data: fmt(segunda), semana: new Date(segunda).toISOString().slice(0, 10) };
+}
+
+/** Número da edição em que uma matéria foi publicada. */
+export function numeroDaMateria(publicadaEm: string) {
+  return edicaoAtual(new Date(publicadaEm)).numero;
 }
 
 /**

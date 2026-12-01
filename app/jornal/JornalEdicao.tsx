@@ -8,10 +8,11 @@ import { ALUNOS_VITRINE, iniciais, linkPerfil, unsplash, type Aluno } from "@/li
 import { OPORTUNIDADES, type Oportunidade } from "@/lib/conteudo";
 import { MOSTRAR_EXEMPLOS } from "@/lib/config";
 import { useConta, type TipoConta } from "@/lib/conta";
-import { MATERIAS_EXEMPLO, edicaoAtual } from "@/lib/jornal";
+import { MATERIAS_EXEMPLO, edicaoAtual, edicaoNumero, numeroDaMateria } from "@/lib/jornal";
+import { Materias } from "./Materias";
 import { SERVICOS_PRECO, brl } from "@/lib/precos";
 import { etapaCurso } from "@/lib/formato";
-import { listarAlunosReais, listarMaterias, listarOportunidadesReais, type Materia } from "@/lib/repositorio";
+import { listarAlunosReais, listarDestaques, listarMaterias, listarOportunidadesReais, type Destaques, type Materia } from "@/lib/repositorio";
 import { bancoLigado } from "@/lib/supabase";
 
 const NOME_EDICAO: Record<TipoConta, string> = {
@@ -42,6 +43,7 @@ export function JornalEdicao() {
   const [alunos, setAlunos] = useState<Aluno[]>(ALUNOS_VITRINE);
   const [vagas, setVagas] = useState<Oportunidade[]>(MOSTRAR_EXEMPLOS || !bancoLigado ? OPORTUNIDADES : []);
   const [materias, setMaterias] = useState<Materia[]>([]);
+  const [destaques, setDestaques] = useState<Destaques>({});
   const edicao = edicaoAtual();
   // Quem tem conta lê a edição do próprio tipo; visitante escolhe qual espiar.
   const tipo: TipoConta = conta?.tipo ?? escolhida;
@@ -53,15 +55,29 @@ export function JornalEdicao() {
     listarOportunidadesReais().then((r) => setVagas(comExemplos ? [...r, ...OPORTUNIDADES] : r));
   }, []);
 
+  // Premium lê todas as matérias; conta grátis recebe só as marcadas como prévia (quem decide é o banco).
+  const logada = !!conta;
   useEffect(() => {
-    if (!completo) return;
-    listarMaterias().then(setMaterias);
-  }, [completo]);
+    if (!logada) return;
+    listarMaterias(100).then(setMaterias);
+    listarDestaques(edicao.semana).then(setDestaques);
+  }, [logada, edicao.semana]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("folium-jornal-visto", String(edicao.numero));
+      window.dispatchEvent(new Event("folium-jornal-visto"));
+    } catch {
+      /* navegador sem armazenamento: o selo só aparece de novo na próxima visita */
+    }
+  }, [edicao.numero]);
 
   const disponiveis = alunos.filter((a) => a.disponivel);
-  const talento = disponiveis.length ? disponiveis[edicao.numero % disponiveis.length]! : alunos[0];
+  // A equipe escolhe o destaque da semana; sem escolha, o site revezia entre quem está disponível.
+  const escolhido = destaques.talento ? alunos.find((a) => a.slug === destaques.talento) : undefined;
+  const talento = escolhido ?? (disponiveis.length ? disponiveis[edicao.numero % disponiveis.length]! : alunos[0]);
   const recentes = alunos.filter((a) => a !== talento).slice(0, 4);
-  const vagaSemana = vagas.find((v) => v.destaque) ?? vagas[0];
+  const vagaSemana = (destaques.vaga ? vagas.find((v) => v.id === destaques.vaga) : undefined) ?? vagas.find((v) => v.destaque) ?? vagas[0];
   const classificados = vagas.filter((v) => v !== vagaSemana).slice(0, 6);
 
   const precos = useMemo(() => {
@@ -70,7 +86,17 @@ export function JornalEdicao() {
     return (daVez.length >= 4 ? daVez : SERVICOS_PRECO).slice(0, 6);
   }, [vagas]);
 
-  const daEdicao = (materias.length ? materias : MATERIAS_EXEMPLO).filter((m) => m.publico === "todos" || m.publico === tipo);
+  const comExemplos = MOSTRAR_EXEMPLOS || !bancoLigado;
+  const doTipo = (l: Materia[]) => l.filter((m) => m.publico === "todos" || m.publico === tipo);
+  const visiveis = doTipo(materias.length ? materias : MATERIAS_EXEMPLO);
+  // A edição traz as matérias da semana; se a equipe ainda não publicou nenhuma, as mais recentes.
+  const daSemana = visiveis.filter((m) => numeroDaMateria(m.publicadaEm) === edicao.numero);
+  const daEdicao = daSemana.length ? daSemana : visiveis.slice(0, 6);
+  const anteriores = [...new Set(materias.filter((m) => m.publico === "todos" || m.publico === tipo).map((m) => numeroDaMateria(m.publicadaEm)))]
+    .filter((n) => n < edicao.numero)
+    .sort((a, b) => b - a);
+  // Prévia do plano grátis: só matérias liberadas pela equipe (ou 1 de exemplo, enquanto não há matérias de verdade).
+  const daPrevia = doTipo(materias.length ? materias : comExemplos ? MATERIAS_EXEMPLO.slice(0, 1) : []).filter((m) => m.previa !== false);
 
   if (carregando) return <div className="container pagina"><p className="suave">Carregando a edição…</p></div>;
 
@@ -115,6 +141,12 @@ export function JornalEdicao() {
               </li>
             ))}
           </ol>
+          {conta && daPrevia.length > 0 && (
+            <>
+              <h2 className="jornal-secao-titulo">Leia de graça</h2>
+              <Materias lista={daPrevia} semTitulo aberta />
+            </>
+          )}
           {conta ? (
             <TravaPremium
               titulo="Leia a edição inteira"
@@ -178,6 +210,17 @@ export function JornalEdicao() {
           <Materias lista={daEdicao} />
         </div>
       )}
+
+      {anteriores.length > 0 && (
+        <nav className="jornal-anteriores" aria-labelledby="j-anteriores">
+          <h2 id="j-anteriores" className="jornal-secao-titulo">Edições anteriores</h2>
+          <ul>
+            {anteriores.map((n) => (
+              <li key={n}><Link href={`/jornal/?edicao=${n}`}>Edição nº {n} · semana de {edicaoNumero(n).data}</Link></li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </div>
   );
 }
@@ -196,7 +239,7 @@ function MancheteTalento({ aluno, rotulo, compacta = false }: { aluno: Aluno; ro
       </div>
       <div className="jornal-manchete-texto">
         <span className="jornal-chapeu">{rotulo}</span>
-        <h2>{aluno.nome}</h2>
+        {compacta ? <h3>{aluno.nome}</h3> : <h2>{aluno.nome}</h2>}
         <p className="jornal-linha-fina">{aluno.titulo || aluno.servicos.slice(0, 2).join(" e ")} · {aluno.curso}, {etapaCurso(aluno)}</p>
         {!compacta && <p>{aluno.bio}</p>}
         {obra && !compacta && <p className="suave">Em destaque: <em>{obra.titulo}</em>{obra.cliente ? `, para ${obra.cliente}` : ""}.</p>}
@@ -238,27 +281,6 @@ function Termometro({ titulo, itens, nota, link = "Abrir a calculadora" }: { tit
         ))}
       </ul>
       <p className="ajuda">{nota} <Link href="/guia/#precos">{link}</Link></p>
-    </section>
-  );
-}
-
-function Materias({ lista }: { lista: Materia[] }) {
-  if (!lista.length) return null;
-  return (
-    <section className="jornal-materias" aria-labelledby="j-materias">
-      <h2 id="j-materias" className="jornal-secao-titulo">Matérias</h2>
-      {lista.map((m) => (
-        <article key={m.id} className="jornal-materia">
-          <span className="jornal-chapeu">{m.editoria}</span>
-          <h3>{m.titulo}</h3>
-          <p className="jornal-linha-fina">{m.linhaFina}</p>
-          <details>
-            <summary>Ler a matéria</summary>
-            {m.texto.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}
-            <p className="ajuda">Por {m.autor}</p>
-          </details>
-        </article>
-      ))}
     </section>
   );
 }
