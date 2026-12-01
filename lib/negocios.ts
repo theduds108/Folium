@@ -6,7 +6,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Aluno } from "./data";
-import { collabsDoPerfil, meusConvitesCollab, paraAluno, traduzirErro, type PerfilBanco, type TrabalhoBanco } from "./repositorio";
+import { collabsDoPerfil, meusConvitesCollab, paraAluno, recomendacoesDoPerfil, traduzirErro, type PerfilBanco, type TrabalhoBanco } from "./repositorio";
 import { supabase } from "./supabase";
 import { useConta } from "./conta";
 
@@ -40,7 +40,8 @@ export async function portfolioPublico(slug: string): Promise<Aluno | null> {
     curriculo_url: null,
     publicado: true,
   });
-  return { ...aluno, publico: true, collabs: await collabsDoPerfil(slug) };
+  const [collabs, recomendacoes] = await Promise.all([collabsDoPerfil(slug), recomendacoesDoPerfil(slug)]);
+  return { ...aluno, publico: true, collabs, recomendacoes };
 }
 
 /**

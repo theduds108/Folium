@@ -1,7 +1,7 @@
 // Leitura e gravação no banco (Supabase). Tudo aqui roda no navegador.
 // No modo demonstração (sem .env.local) as funções devolvem listas vazias.
 
-import type { Aluno, Certificado, Coautor, Experiencia, Formacao, Idioma, Links, Trabalho } from "./data";
+import type { Aluno, Certificado, Coautor, Experiencia, Formacao, Idioma, Links, RecomendacaoPublica, Trabalho } from "./data";
 import type { Oportunidade } from "./conteudo";
 import type { PerfilParaVagas } from "./compatibilidade";
 import { supabase } from "./supabase";
@@ -250,8 +250,8 @@ export async function buscarAlunoReal(slug: string): Promise<Aluno | null> {
   // Falha de rede ou do banco: avisa quem chamou, para não confundir com "portfólio não encontrado".
   if (error) throw traduzirErro(error);
   if (!data) return null;
-  const [[completo], collabs] = await Promise.all([comContatos([data as unknown as PerfilComTrabalhos]), collabsDoPerfil(slug)]);
-  return { ...paraAluno(completo!), collabs };
+  const [[completo], collabs, recomendacoes] = await Promise.all([comContatos([data as unknown as PerfilComTrabalhos]), collabsDoPerfil(slug), recomendacoesDoPerfil(slug)]);
+  return { ...paraAluno(completo!), collabs, recomendacoes };
 }
 
 /** Perfil e trabalhos do usuário logado, para o editor. */
@@ -554,7 +554,7 @@ export async function meusInteresses(perfilId: string): Promise<string[]> {
   return (data ?? []).map((l) => l.oportunidade_id as string);
 }
 
-export async function denunciar(alvoTipo: "perfil" | "oportunidade", alvo: string, motivo: string, detalhes: string) {
+export async function denunciar(alvoTipo: "perfil" | "oportunidade" | "recomendacao", alvo: string, motivo: string, detalhes: string) {
   const sb = supabase();
   if (!sb) return;
   const { error } = await sb.from("denuncias").insert({ alvo_tipo: alvoTipo, alvo, motivo, detalhes });
@@ -1076,6 +1076,15 @@ export async function responderCollab(trabalhoId: string, aceitar: boolean, pape
   if (!sb) throw new Error("Banco não configurado");
   const { error } = await sb.rpc("responder_collab", { p_trabalho: trabalhoId, p_aceitar: aceitar, p_papel: papel.trim().slice(0, 200) });
   if (error) throw traduzirErro(error);
+}
+
+/** Recomendações aprovadas pelo aluno. Banco sem o SQL (ou falha): lista vazia, o portfólio abre igual. */
+export async function recomendacoesDoPerfil(slug: string): Promise<RecomendacaoPublica[]> {
+  const sb = supabase();
+  if (!sb) return [];
+  const { data, error } = await sb.rpc("recomendacoes_do_perfil", { p_slug: slug });
+  if (error || !Array.isArray(data)) return [];
+  return data as RecomendacaoPublica[];
 }
 
 type CollabBanco = TrabalhoBanco & { dono_nome: string; dono_slug: string };

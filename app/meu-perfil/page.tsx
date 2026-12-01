@@ -55,6 +55,7 @@ import { SalvoLottie } from "@/components/animacoes/SalvoLottie";
 import { ErroSessao } from "@/lib/gravacao";
 import { CampoCoautores } from "@/components/CampoCoautores";
 import { ConvitesCollab } from "@/components/ConvitesCollab";
+import { Recomendacoes } from "@/components/Recomendacoes";
 import { ConvitePesquisa } from "@/components/ConvitePesquisa";
 import { MedidorCompletude } from "@/components/SeloCompleto";
 import { formacaoPreenchida, itensCompletude, resumoCompletude } from "@/lib/completude";
@@ -771,6 +772,7 @@ function Editor(props: PropsEditor) {
         </div>
 
         {real && <ConvitesCollab slug={r.slug || undefined} />}
+        {real && <Recomendacoes publicado={r.publicado} />}
 
         {passo === "voce" && (
           <Ficha id="voce" titulo={tituloRef}>

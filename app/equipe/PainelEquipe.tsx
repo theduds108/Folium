@@ -23,6 +23,8 @@ import { MetricasEquipe } from "./MetricasEquipe";
 import { PesquisaEquipe } from "./PesquisaEquipe";
 import { JornalEquipe } from "./JornalEquipe";
 import { ParceirasEquipe } from "./ParceirasEquipe";
+import { TextoRecomendacao } from "./TextoRecomendacao";
+import { equipeRemoverRecomendacao } from "@/lib/recomendacoes";
 
 type Dados = {
   vagas: VagaEquipe[]; denuncias: DenunciaEquipe[]; feedbacks: FeedbackEquipe[]; contas: ContaEquipe[];
@@ -215,6 +217,8 @@ export function PainelEquipe() {
               <p className="suave">
                 {d.alvo_tipo === "perfil" ? (
                   <>Portfólio: <Link href={`/perfil/?u=${d.alvo}`}>{d.alvo}</Link></>
+                ) : d.alvo_tipo === "recomendacao" ? (
+                  <TextoRecomendacao id={d.alvo} />
                 ) : (
                   <>Vaga: {dados.vagas.find((v) => v.id === d.alvo)?.titulo ?? d.alvo}</>
                 )}
@@ -227,6 +231,11 @@ export function PainelEquipe() {
                 {d.alvo_tipo === "perfil" && (
                   <button type="button" className="botao botao-perigo botao-pequeno" onClick={() => { if (window.confirm("Tirar este portfólio da busca? O aluno pode voltar a publicar depois.")) fazer(() => equipeTirarPerfil(d.alvo), "Portfólio tirado da busca."); }}>
                     Tirar portfólio da busca
+                  </button>
+                )}
+                {d.alvo_tipo === "recomendacao" && (
+                  <button type="button" className="botao botao-perigo botao-pequeno" onClick={() => { if (window.confirm("Tirar esta recomendação do portfólio? O texto é apagado.")) fazer(() => equipeRemoverRecomendacao(d.alvo), "Recomendação removida."); }}>
+                    Remover recomendação
                   </button>
                 )}
                 {d.alvo_tipo === "oportunidade" && (

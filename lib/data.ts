@@ -68,6 +68,15 @@ export const TURNOS = ["Matutino", "Vespertino", "Noturno", "Integral", "EAD"] a
 export const NIVEIS_FORMACAO = ["Ensino médio", "Ensino técnico", "Graduação", "Pós-graduação", "MBA", "Mestrado", "Doutorado", "Outro"] as const;
 export type Links = Partial<Record<(typeof REDES)[number]["chave"], string>>;
 
+export type RecomendacaoPublica = {
+  id: string;
+  autor_nome: string;
+  autor_cargo: string;
+  relacao: string;
+  texto: string;
+  em: string | null;
+};
+
 export type Aluno = {
   /** Id da conta (só nos perfis do banco), usado em convites, combinados e avaliações. */
   id?: string;
@@ -100,6 +109,8 @@ export type Aluno = {
   experiencias?: Experiencia[];
   /** Trabalhos de colegas em que este aluno aceitou o collab (com a parte dele). */
   collabs?: Trabalho[];
+  /** Recomendações que o próprio aluno aprovou para aparecer no portfólio. */
+  recomendacoes?: RecomendacaoPublica[];
   certificados?: Certificado[];
   idiomas?: Idioma[];
   /** Currículo em PDF (URL). */
