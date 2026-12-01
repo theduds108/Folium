@@ -14,21 +14,21 @@
     "animejs": "^4.5.0",
     "lottie-react": "^3.1.2",
     "next": "^15.5.29",
-    "pdfjs-dist": "4.10.38",
+    "pdfjs-dist": "6.5.438",
     "qrcode-generator": "^1.4.4",
-    "react": "19.1.1",
-    "react-dom": "19.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "scrollreveal": "^4.0.9",
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@types/node": "22.15.3",
-    "@types/react": "19.1.12",
-    "@types/react-dom": "19.1.9",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@types/three": "^0.187.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^15.5.29",
+    "eslint-config-next": "^16.4.6",
     "typescript": "5.8.3"
   },
   "overrides": {
