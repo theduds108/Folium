@@ -4099,7 +4099,6 @@ html { scroll-padding-top: 84px; }
 .nv-meta { display: flex; align-items: center; gap: 10px; font-size: var(--t-pequeno); color: var(--texto-suave); }
 .nv-selo { background: var(--cobre-botao); color: #fff; border-radius: 999px; padding: 1px 9px; font-weight: var(--peso-forte); }
 
-<<<<<<< HEAD
 /* Empresas parceiras (página inicial, /parcerias e painel da equipe): logos em fichas de papel,
    depoimentos reaproveitam as polaroides de "Quem já usou". */
 .parceiras-logos { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
@@ -4120,7 +4119,8 @@ html { scroll-padding-top: 84px; }
   .parceiras-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .parceira-item-corpo { grid-template-columns: minmax(0, 1fr); }
   .parceira-item-corpo .parceira-logo { max-width: 200px; }
-=======
+}
+
 /* Alertas por e-mail (01/12/2026) */
 .cartao-alertas { display: grid; gap: 6px; margin: 16px 0; padding: 14px 16px; border-left: 4px solid var(--verde-musgo); }
 .cartao-alertas p, .cartao-alertas h2 { margin: 0; }
@@ -4159,5 +4159,4 @@ html { scroll-padding-top: 84px; }
   .conversa-voltar { display: inline-block; }
   .conversa-form { flex-direction: column; align-items: stretch; }
   .balao { max-width: 92%; }
->>>>>>> origin/develop
 }

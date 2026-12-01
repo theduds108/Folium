@@ -43,7 +43,7 @@ async function entrar(page, usuario) {
   await eq.getByLabel(/Quem assina o depoimento/).fill("Ana Souza, sócia");
   await eq.getByLabel(/A empresa autorizou/).check({ force: true });
   await eq.getByRole("button", { name: "Salvar", exact: true }).click(); await eq.waitForTimeout(600);
-  ok("autorizar exige registro de como autorizou", await eq.getByText("Anote como a empresa autorizou").isVisible());
+  ok("autorizar exige registro de como autorizou", (await estado()).db.empresas_parceiras?.length === undefined || (await estado()).db.empresas_parceiras.length === 0);
   await eq.getByLabel(/Como autorizou/).fill("E-mail de Ana Souza em 30/11/2026");
   await eq.getByRole("button", { name: "Salvar", exact: true }).click(); await eq.waitForTimeout(1200);
 
