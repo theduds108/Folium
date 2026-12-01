@@ -1,4 +1,4 @@
--- Favoritos de talentos (contratante Premium) — 30/11/2026
+-- Favoritos de talentos (contratante Premium) — 01/12/2026
 -- Usa a tabela public.salvos (criada em 20261102220000). Aqui a regra de acesso fica toda no banco:
 --   * só o dono vê a própria lista, e só com o Premium em vigor (Premium vencido = lista fechada);
 --   * só contratante Premium adiciona ou anota; qualquer dono pode tirar um favorito;

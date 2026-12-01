@@ -55,11 +55,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_CAPTURA }} />
       </head>
       <body>
+        <a href="#conteudo" className="pular-conteudo">Pular para o conteúdo</a>
         <Abertura />
         <Cabecalho />
         <AvisoSenha />
         <FaixaConta />
-        <main>{children}</main>
+        <main id="conteudo" tabIndex={-1}>{children}</main>
         <footer className="rodape">
           <div className="container rodape-interno">
             <span>

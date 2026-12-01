@@ -22,13 +22,14 @@ import { SegurancaEquipe } from "./SegurancaEquipe";
 import { MetricasEquipe } from "./MetricasEquipe";
 import { PesquisaEquipe } from "./PesquisaEquipe";
 import { JornalEquipe } from "./JornalEquipe";
+import { ParceirasEquipe } from "./ParceirasEquipe";
 
 type Dados = {
   vagas: VagaEquipe[]; denuncias: DenunciaEquipe[]; feedbacks: FeedbackEquipe[]; contas: ContaEquipe[];
   /** null = SQL de segurança (12/11 à tarde) ainda não rodado. */
   ocorrencias: Ocorrencia[] | null; historico: HistoricoOcorrencia[];
 };
-type Aba = "metricas" | "seguranca" | "vagas" | "contratantes" | "denuncias" | "feedbacks" | "pesquisa" | "jornal" | "planos";
+type Aba = "metricas" | "seguranca" | "vagas" | "contratantes" | "denuncias" | "feedbacks" | "pesquisa" | "jornal" | "parceiras" | "planos";
 
 const dia = (iso: string) => formatarData(iso.slice(0, 10));
 
@@ -109,12 +110,13 @@ export function PainelEquipe() {
     { id: "feedbacks", rotulo: "Feedbacks" },
     { id: "pesquisa", rotulo: "Pesquisa de satisfação" },
     { id: "jornal", rotulo: "Jornal" },
+    { id: "parceiras", rotulo: "Empresas parceiras" },
     { id: "planos", rotulo: "Planos", n: pedidos.length },
   ];
 
   return (
     <div className="container pagina equipe">
-      <CabecalhoArquivo rotulo="Só a equipe vê" titulo="Painel da equipe" descricao="Responder pedidos de ajuda e denúncias, aprovar vagas e contratantes, ler feedbacks e a pesquisa de satisfação, e liberar o Premium." />
+      <CabecalhoArquivo rotulo="Só a equipe vê" titulo="Painel da equipe" descricao="Responder pedidos de ajuda e denúncias, aprovar vagas e contratantes, ler feedbacks e a pesquisa de satisfação, cuidar das empresas parceiras e liberar o Premium." />
       {erro && (
         <p className="erro" role="alert">{erro} <button type="button" className="link-texto" onClick={recarregar}>Tentar de novo</button></p>
       )}
@@ -134,6 +136,8 @@ export function PainelEquipe() {
       {dados && abaAtual === "pesquisa" && <PesquisaEquipe />}
 
       {dados && abaAtual === "jornal" && <JornalEquipe />}
+
+      {dados && abaAtual === "parceiras" && <ParceirasEquipe />}
 
       {dados && abaAtual === "seguranca" && (
         <SegurancaEquipe ocorrencias={dados.ocorrencias} historico={dados.historico} contas={dados.contas} fazer={fazer} />

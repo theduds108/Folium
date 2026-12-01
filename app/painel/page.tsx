@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Area, SeloPlano, TravaPremium } from "@/components/Area";
+import { CartaoAlertas } from "@/components/CartaoAlertas";
 import { FavoritosPainel } from "@/components/FavoritosPainel";
 import { ConvitePesquisa } from "@/components/ConvitePesquisa";
 import { RECURSOS, salvarDadosConta, type Conta } from "@/lib/conta";
@@ -80,6 +81,7 @@ function PainelContratante({ conta, premium }: { conta: Conta; premium: boolean 
       </nav>
 
       <ConvitePesquisa />
+      <CartaoAlertas compacto />
 
       <div className="painel-grade">
         <section className="cartao bloco painel-secao" aria-labelledby="titulo-vagas">

@@ -107,6 +107,16 @@ function CartaoOcorrencia({ o, historico, nome, fazer }: { o: Ocorrencia; histor
           {[o.pausou_combinado && "O aluno pausou o combinado.", o.avisar_faculdade && "O aluno pediu para avisar a faculdade."].filter(Boolean).join(" ")}
         </p>
       )}
+      {o.trecho_conversa && o.trecho_conversa.length > 0 && (
+        <details className="equipe-trecho">
+          <summary>Trecho da conversa ({o.trecho_conversa.length} mensagens)</summary>
+          <ul>
+            {o.trecho_conversa.map((m, i) => (
+              <li key={i}><strong>{m.de === "aluno" ? "Aluno" : "Contratante"}</strong> · {dataHora(m.em)}: {m.texto}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       {o.relato ? <p className="equipe-texto">{o.relato}</p> : <p className="suave">Sem relato escrito.</p>}
       {o.provas.length > 0 && (
         <p className="equipe-provas">

@@ -3,6 +3,7 @@
 import { ConvidarColega } from "@/components/ConvidarColega";
 import { CopiarLinkPublico } from "@/components/CopiarLinkPublico";
 import { EstatisticasPerfil } from "@/components/EstatisticasPerfil";
+import { CartaoAlertas } from "@/components/CartaoAlertas";
 import { VagasParaVoce } from "@/components/VagasParaVoce";
 import type { PerfilParaVagas } from "@/lib/compatibilidade";
 import { lembrarMeuPortfolio } from "@/lib/negocios";
@@ -319,6 +320,11 @@ function Editor(props: PropsEditor) {
   const [tentandoDeNovo, setTentandoDeNovo] = useState(false);
   /** A última falha foi de login vencido: mostra o atalho para entrar de novo. */
   const [erroSessao, setErroSessao] = useState(false);
+  /** O banco não deixou ler a formação (SQL de 13/11 pendente ou leitura sem permissão): ela não é regravada às cegas. */
+  const [formacaoNaoLida, setFormacaoNaoLida] = useState(false);
+  /** A formação foi enviada, mas o banco não tem onde guardar (coluna ausente). */
+  const [formacaoNaoGravada, setFormacaoNaoGravada] = useState(false);
+  const formacaoMexida = useRef(false);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   /** O perfil salvo não carregou: o editor fica fechado para ninguém salvar um formulário vazio por cima dele. */
@@ -362,6 +368,7 @@ function Editor(props: PropsEditor) {
       .then((p) => {
         if (p) {
           lembrarMeuPortfolio(p.slug);
+          setFormacaoNaoLida(p.formacaoLida === false);
           setCursoOutro(!(CURSOS as readonly string[]).includes(p.curso));
           setR({
             slug: p.slug,
@@ -426,6 +433,7 @@ function Editor(props: PropsEditor) {
     mudar(campo, r[campo].includes(valor) ? r[campo].filter((x) => x !== valor) : [...r[campo], valor]);
 
   const mudarFormacao = (mudanca: Partial<Rascunho["formacao"]>) => {
+    formacaoMexida.current = true;
     setR((atual) => ({ ...atual, formacao: { ...atual.formacao, ...mudanca } }));
     setSalvo(false);
   };
@@ -496,7 +504,9 @@ function Editor(props: PropsEditor) {
     setTentandoDeNovo(false);
     try {
       const limparLinks = Object.fromEntries(Object.entries(r.links).filter(([, v]) => v && v.trim()).map(([k, v]) => [k, v!.trim()]));
-      const { slug, idsTrabalhos } = await salvarPerfil(
+      // Sem conseguir ler a formação do banco, só a enviamos se a aluna preencheu agora (senão apagaria o que já está lá).
+      const enviarFormacao = !formacaoNaoLida || formacaoMexida.current;
+      const { slug, idsTrabalhos, formacaoGravada } = await salvarPerfil(
         {
           id: userId,
           slug: r.slug || undefined,
@@ -505,15 +515,19 @@ function Editor(props: PropsEditor) {
           curso: r.curso,
           semestre: r.semestre,
           conclusao: r.conclusao.trim(),
-          formacao: {
-            grau: r.formacao.grau || "",
-            situacao: r.formacao.situacao || "Cursando",
-            turno: r.formacao.turno || "",
-            inicio: r.formacao.inicio || "",
-            outras: r.formacao.outras
-              .filter((o) => o.curso.trim())
-              .map((o) => ({ ...o, curso: o.curso.trim(), instituicao: o.instituicao.trim(), fim: o.andamento ? "" : o.fim })),
-          },
+          ...(enviarFormacao
+            ? {
+                formacao: {
+                  grau: r.formacao.grau || "",
+                  situacao: r.formacao.situacao || "Cursando",
+                  turno: r.formacao.turno || "",
+                  inicio: r.formacao.inicio || "",
+                  outras: r.formacao.outras
+                    .filter((o) => o.curso.trim())
+                    .map((o) => ({ ...o, curso: o.curso.trim(), instituicao: o.instituicao.trim(), fim: o.andamento ? "" : o.fim })),
+                },
+              }
+            : {}),
           cidade: r.cidade.trim() || "Bauru, SP",
           bio: r.bio.trim(),
           sobre_longo: r.sobre.trim(),
@@ -561,6 +575,7 @@ function Editor(props: PropsEditor) {
       };
       setR((atual) => ({ ...atual, slug, trabalhos: atual.trabalhos.length === r.trabalhos.length ? comIds(atual.trabalhos) : atual.trabalhos }));
       lembrarMeuPortfolio(slug);
+      setFormacaoNaoGravada(enviarFormacao && !formacaoGravada);
       base.current = JSON.stringify({ ...r, slug, trabalhos: comIds(r.trabalhos) });
       setRecuperado(false);
       try {
@@ -813,6 +828,17 @@ function Editor(props: PropsEditor) {
 
         {passo === "graduacao" && (
           <Ficha id="graduacao" titulo={tituloRef}>
+          {formacaoNaoLida && (
+            <p className="erro" role="alert">
+              A formação não pôde ser carregada do banco. O que você já salvou aqui continua guardado e não será apagado ao salvar as outras fichas.
+              Se preencher de novo, o novo preenchimento é gravado. Se o aviso continuar, fale com a equipe pela página <Link href="/feedback">Feedback</Link>.
+            </p>
+          )}
+          {formacaoNaoGravada && (
+            <p className="erro" role="alert">
+              O banco ainda não tem onde guardar a formação (grau, início do curso…), então ela não foi gravada. Avise a equipe pela página <Link href="/feedback">Feedback</Link>.
+            </p>
+          )}
           <div className="campo">
             Instituição
             <p className="campo-fixo">
@@ -1294,6 +1320,11 @@ function Editor(props: PropsEditor) {
               )}
             </p>
           )}
+          {formacaoNaoGravada && (
+            <p className="erro" role="alert" style={{ margin: 0 }}>
+              Salvei o resto, mas a formação (grau, início do curso…) não foi gravada: o banco ainda não tem onde guardá-la. Avise a equipe pela página <Link href="/feedback">Feedback</Link>.
+            </p>
+          )}
           <div className="barra-salvar-linha">
             <button className="botao botao-primario" type="submit" disabled={salvando || enviando !== null}>
               {salvando ? (tentandoDeNovo ? "Conexão instável, tentando de novo…" : "Salvando…") : real ? "Salvar portfólio" : "Salvar rascunho"}
@@ -1332,6 +1363,7 @@ function Editor(props: PropsEditor) {
         {real && <EstatisticasPerfil />}
         {real && <ConvitePesquisa />}
         <VagasParaVoce perfil={paraVagas(r)} />
+        {real && <CartaoAlertas compacto />}
         <ConvidarColega />
         <p className="suave" style={{ fontWeight: 600, margin: "20px 0 8px" }}>Prévia do seu cartão</p>
         <div style={{ maxWidth: 360, pointerEvents: "none" }}>

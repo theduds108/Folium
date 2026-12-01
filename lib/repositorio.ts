@@ -148,7 +148,11 @@ export function paraAluno(p: PerfilComTrabalhos): Aluno {
 const CAMPOS_PERFIL = "id, slug, nome, curso, semestre, cidade, bio, servicos, habilidades, valor_referencia, foto_url, disponivel, publicado, titulo, sobre_longo, conclusao, formacao, modalidades, tipos_vaga, links, experiencias, idiomas, link_publico, trabalhos!perfil_id(*)" as const;
 /** Banco sem a coluna formacao (SQL de 13/11 ainda não rodado): lê o resto, como antes. */
 const CAMPOS_SEM_FORMACAO = CAMPOS_PERFIL.replace(" formacao,", "");
-let semFormacao = false;
+/** Quando o banco recusou a coluna formacao (permissão ou coluna ausente): evita repetir a consulta por 2 min nas listas. */
+let semFormacaoAte = 0;
+const semFormacao = () => Date.now() < semFormacaoAte;
+const recusouFormacao = (e: { message?: string; code?: string } | null) =>
+  !!e && (["42501", "42703", "PGRST204", "PGRST200"].includes(e.code ?? "") || /formacao|permission denied/i.test(e.message ?? ""));
 const colunaAusente = (e: { message?: string } | null, coluna: string) => !!e && new RegExp(coluna).test(e.message ?? "");
 
 /**
@@ -157,27 +161,28 @@ const colunaAusente = (e: { message?: string } | null, coluna: string) => !!e &&
  * simples, e no último lê os trabalhos numa consulta separada. A lista de portfólios nunca
  * some por causa de uma mudança no banco.
  */
-async function lerPerfis<T>(consulta: (campos: string) => PromiseLike<{ data: T; error: { message?: string; code?: string } | null }>) {
+async function lerPerfis<T>(
+  consulta: (campos: string) => PromiseLike<{ data: T; error: { message?: string; code?: string } | null }>,
+  /** O editor sempre tenta ler a formação, sem aproveitar uma recusa recente de outra página. */
+  insistir = false,
+) {
   const semEmbed = (c: string) => c.replace(", trabalhos!perfil_id(*)", "");
   // Do mais completo ao mais simples. A formação sai cedo: sem permissão de leitura ou sem a
   // coluna, o banco recusa a consulta inteira.
   const tentativas = [
-    ...(semFormacao ? [] : [CAMPOS_PERFIL, CAMPOS_PERFIL.replace("!perfil_id", "")]),
+    ...(semFormacao() && !insistir ? [] : [CAMPOS_PERFIL, CAMPOS_PERFIL.replace("!perfil_id", "")]),
     CAMPOS_SEM_FORMACAO,
     CAMPOS_SEM_FORMACAO.replace("!perfil_id", ""),
   ];
   for (const campos of tentativas) {
     const r = await consulta(campos);
-    if (!r.error) {
-      if (!campos.includes("formacao")) semFormacao = true;
-      return r;
-    }
+    if (!r.error) return { ...r, formacaoLida: campos.includes("formacao") };
+    if (campos.includes("formacao") && recusouFormacao(r.error)) semFormacaoAte = Date.now() + 120_000;
     console.error("Leitura de perfis falhou, tentando de outro jeito", campos.includes("formacao") ? "(com formação)" : "(sem formação)", r.error);
   }
   // Último recurso: perfis sem os trabalhos e os trabalhos numa consulta separada.
   const r3 = await consulta(semEmbed(CAMPOS_SEM_FORMACAO));
-  if (r3.error || !r3.data) return r3;
-  semFormacao = true;
+  if (r3.error || !r3.data) return { ...r3, formacaoLida: false };
   const sb = supabase();
   const lista = (Array.isArray(r3.data) ? r3.data : [r3.data]) as { id: string; trabalhos?: TrabalhoBanco[] }[];
   if (sb && lista.length) {
@@ -186,7 +191,7 @@ async function lerPerfis<T>(consulta: (campos: string) => PromiseLike<{ data: T;
     for (const x of (t.data ?? []) as (TrabalhoBanco & { perfil_id: string })[]) porPerfil.set(x.perfil_id, [...(porPerfil.get(x.perfil_id) ?? []), x]);
     for (const p of lista) p.trabalhos = porPerfil.get(p.id) ?? [];
   }
-  return r3;
+  return { ...r3, formacaoLida: false };
 }
 
 type Contatos = Pick<PerfilBanco, "id" | "whatsapp" | "email_contato" | "curriculo_url" | "certificados">;
@@ -253,11 +258,12 @@ export async function buscarAlunoReal(slug: string): Promise<Aluno | null> {
 export async function meuPerfil(userId: string) {
   const sb = supabase();
   if (!sb) return null;
-  const { data, error } = await lerPerfis((campos) => sb.from("perfis").select(campos).eq("id", userId).maybeSingle());
+  const { data, error, formacaoLida } = await lerPerfis((campos) => sb.from("perfis").select(campos).eq("id", userId).maybeSingle(), true);
   if (error) throw error;
   if (!data) return null;
   const [completo] = await comContatos([data as unknown as PerfilComTrabalhos]);
-  return completo!;
+  // formacaoLida = false: o banco recusou ler a formação (SQL de 13/11 não rodado ou leitura sem permissão).
+  return { ...completo!, formacaoLida };
 }
 
 /**
@@ -305,6 +311,7 @@ export async function salvarPerfil(
 
   let slug = perfil.slug || criarSlug(perfil.nome);
   let dados: typeof perfil = perfil;
+  let formacaoGravada = "formacao" in perfil;
   for (let tentativa = 0; ; tentativa++) {
     // Atualiza se já existe; senão cria. (Sem upsert: o upsert pediria leitura das colunas de
     // contato, que o banco só libera pela função contatos_perfis.) Com login conferido, prazo e
@@ -331,6 +338,7 @@ export async function salvarPerfil(
       const { formacao: _semColuna, ...resto } = dados;
       void _semColuna;
       dados = resto;
+      formacaoGravada = false;
       continue;
     }
     // O perfil já existe, mas a resposta da gravação anterior se perdeu no caminho: atualiza de novo.
@@ -373,7 +381,7 @@ export async function salvarPerfil(
   );
   // A função nova (SQL de 13/11, collab) devolve os ids na ordem: o editor guarda para a próxima
   // gravação atualizar os mesmos trabalhos e os convites de collab não se perderem.
-  if (!rpc.error) return { slug, idsTrabalhos: Array.isArray(rpc.data) ? (rpc.data as string[]) : null };
+  if (!rpc.error) return { slug, idsTrabalhos: Array.isArray(rpc.data) ? (rpc.data as string[]) : null, formacaoGravada };
   if (!funcaoAusente(rpc.error)) throw traduzirErro(rpc.error);
 
   // Banco ainda sem a função (SQL de 11/11 não rodado): troca em duas etapas e, se a gravação
@@ -392,7 +400,7 @@ export async function salvarPerfil(
       throw traduzirErro(error);
     }
   }
-  return { slug, idsTrabalhos: null };
+  return { slug, idsTrabalhos: null, formacaoGravada };
 }
 
 /**
@@ -1005,6 +1013,17 @@ export async function exportarMeusDados(): Promise<unknown> {
   if (error) {
     if (funcaoAusente(error)) throw new Error("O download dos dados ainda não foi ativado pela equipe. Peça pela página Feedback que mandamos em até 15 dias.");
     throw traduzirErro(error);
+  }
+  // Alertas por e-mail (01/12/2026): guardados à parte; entram na cópia se o SQL deles já rodou.
+  try {
+    const a = await sb.rpc("minhas_preferencias_alertas");
+    if (!a.error && a.data && data && typeof data === "object") {
+      const { servico_ligado: _servico, ...mine } = a.data as Record<string, unknown>;
+      void _servico;
+      return { ...(data as object), alertas_por_email: mine };
+    }
+  } catch {
+    /* sem os alertas: a cópia segue só com o resto */
   }
   return data;
 }

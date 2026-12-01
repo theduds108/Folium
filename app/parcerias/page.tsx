@@ -5,6 +5,7 @@ import { EQUIPE } from "@/lib/conteudo";
 import { FORNECEDOR } from "@/lib/fornecedor";
 import { Anotacao, Ornamentos } from "@/components/Zine";
 import { NumerosAoVivo } from "./NumerosAoVivo";
+import { EmpresasParceiras } from "@/components/EmpresasParceiras";
 
 export const metadata: Metadata = metadadosPagina({
   titulo: "Parcerias",
@@ -126,6 +127,8 @@ export default function Parcerias() {
           <NumerosAoVivo />
         </div>
       </section>
+
+      <EmpresasParceiras variante="parcerias" />
 
       <section className="sb-bloco" aria-labelledby="pc-como">
         <p className="sb-sobretitulo">Como funciona</p>
