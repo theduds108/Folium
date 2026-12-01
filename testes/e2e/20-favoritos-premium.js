@@ -17,7 +17,6 @@ async function entrar(p, usuario) {
   for (const [nome, vp] of [["celular", { width: 390, height: 844 }], ["computador", { width: 1366, height: 800 }]]) {
     // ---- conta grátis: bloqueado, com convite
     await fetch(MOCK + "/rest/v1/contas?id=eq.u-empresa", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ plano: "gratis", plano_pedido: null }) });
-    await fetch(MOCK + "/rest/v1/salvos?contratante_id=eq.u-empresa", { method: "DELETE" });
     const ctx = await browser.newContext({ viewport: vp, isMobile: nome === "celular", hasTouch: nome === "celular", reducedMotion: "reduce" });
     await ctx.addInitScript(TOUR);
     const p = await ctx.newPage(); const erros = []; p.on("pageerror", (e) => erros.push(e.message));
@@ -53,7 +52,7 @@ async function entrar(p, usuario) {
     ok(`${nome}: sem rolagem lateral`, await q.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await q.screenshot({ path: `testes/e2e/capturas/favoritos-busca-${nome}.png` });
     // pelo portfólio
-    await q.goto(BASE + "/aluno/?s=bruno-gil"); await q.waitForTimeout(2500);
+    await q.goto(BASE + "/perfil/?u=bruno-gil"); await q.waitForTimeout(2500);
     const noPerfil = q.getByRole("button", { name: "Favoritar", exact: true });
     if (await noPerfil.count()) { await noPerfil.click(); await q.waitForTimeout(800); }
     ok(`${nome}: favorita pelo portfólio`, (await estado()).db.salvos.some((s) => s.perfil_slug === "bruno-gil"));
@@ -68,6 +67,7 @@ async function entrar(p, usuario) {
     // tirar
     await q.getByRole("button", { name: "Tirar Bruno Gil dos favoritos" }).click(); await q.waitForTimeout(800);
     ok(`${nome}: tirar dos favoritos`, !(await estado()).db.salvos.some((s) => s.perfil_slug === "bruno-gil"));
+    await q.getByRole("button", { name: "Tirar Ana Souza dos favoritos" }).click(); await q.waitForTimeout(800);
     ok(`${nome}: sem erros de JS`, erros.length + erros2.length === 0, erros.concat(erros2).join(" | "));
     await c2.close();
   }
