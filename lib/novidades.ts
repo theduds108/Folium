@@ -34,6 +34,15 @@ export type Novidade = {
 export const NOVIDADES: Novidade[] = [
   // ---- 01/12/2026
   {
+    id: "2026-12-01-ordem-talentos",
+    data: "2026-12-01",
+    titulo: "Ordem de Talentos mais justa",
+    texto:
+      "A ordem da lista de Talentos não muda mais quando alguém edita o perfil. Quem acabou de chegar não perde a posição por causa de uma pequena alteração.",
+    para: "todos",
+    link: { href: "/talentos/", rotulo: "Ver talentos" },
+  },
+  {
     id: "2026-12-01-candidatura-um-clique",
     data: "2026-12-01",
     titulo: "Candidatura com um clique",
