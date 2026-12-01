@@ -21,7 +21,7 @@ const db = {
 const DEFAULTS = { contas: { plano: "gratis", plano_ate: null, plano_pedido: null, nome: "", empresa: "", whatsapp: "", cidade: "Bauru, SP", tour_visto_em: null } };
 const tokens = new Map(); // access -> userId
 const refresh = new Map();
-let failContas = 0; const falhar = {}; const cair = {}; // quantas leituras de contas falham (simula rede ruim)
+let failContas = 0; const falhar = {}; const cair = {}; const semLeitura = new Set(); // falhas simuladas (rede ruim, permissão)
 function pubUser(u) { return { id: u.id, aud: "authenticated", role: "authenticated", email: u.email, user_metadata: u.user_metadata, app_metadata: { provider: "email" }, created_at: "2026-11-01T00:00:00Z", email_confirmed_at: "2026-11-01T00:00:00Z" }; }
 function session(u) {
   const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -60,6 +60,8 @@ const server = http.createServer((req, res) => {
     // Internet caindo: "METODO:tabela" ou "rpc:funcao" derruba a conexão sem resposta; "depois:rpc:funcao" grava e derruba;
     // "504:METODO:tabela" responde 504 (servidor demorou demais).
     if (p === "/__cair") { cair[url.searchParams.get("t")] = Number(url.searchParams.get("n")); return send(res, 200, {}); }
+    // Coluna sem permissão de leitura (ex.: "grant select (formacao)" desfeito por um SQL rodado de novo).
+    if (p === "/__semleitura") { const c = url.searchParams.get("c"); if (url.searchParams.get("volta")) semLeitura.delete(c); else semLeitura.add(c); return send(res, 200, {}); }
     if (p === "/__failcontas") { failContas = Number(url.searchParams.get("n")); return send(res, 200, {}); }
     // ---------- auth ----------
     if (p === "/auth/v1/token") {
@@ -312,8 +314,9 @@ const server = http.createServer((req, res) => {
       const objeto = (req.headers.accept || "").includes("vnd.pgrst.object");
       const volta = (lista) => { if (objeto) { if (lista.length !== 1) return send(res, 406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" }); return send(res, 200, lista[0]); } return send(res, 200, lista, { "content-range": `0-${Math.max(0, lista.length - 1)}/${lista.length}` }); };
       if (falhar["POST:" + t] > 0 && req.method === "POST") { falhar["POST:" + t]--; return send(res, 500, { message: "simulated" }); }
+      if (req.method === "GET" && t === "perfis" && [...semLeitura].some((c) => new RegExp(`(^|[ ,])${c}([ ,]|$)`).test(url.searchParams.get("select") || ""))) return send(res, 401, { code: "42501", message: "permission denied for table perfis" });
       if (falhar[t] > 0 && req.method === "GET") { falhar[t]--; return send(res, 500, { message: "simulated" }); }
-      if (req.method === "GET" && t === "perfis" && /trabalhos(!\w+)?\(/.test(url.searchParams.get("select") || "")) { const l = rows.filter((r) => casa(r, f)).map((r) => ({ ...r, trabalhos: (db.trabalhos || []).filter((x) => x.perfil_id === r.id) })); return volta(l); }
+      if (req.method === "GET" && t === "perfis" && /trabalhos(!\w+)?\(/.test(url.searchParams.get("select") || "")) { const colsSel = (url.searchParams.get("select") || "").split(",").map((c) => c.trim().replace(/\(.*$/, "").replace(/!.*$/, "")); const l = rows.filter((r) => casa(r, f)).map((r) => { const o = { trabalhos: (db.trabalhos || []).filter((x) => x.perfil_id === r.id) }; for (const c of colsSel) if (c in r) o[c] = r[c]; return colsSel.includes("*") ? { ...r, ...o } : o; }); return volta(l); }
       if (t === "interesses" && req.method === "POST" && !(db.perfis || []).some((x) => x.id === body.perfil_id)) return send(res, 409, { code: "23503", message: "insert or update on table \"interesses\" violates foreign key constraint" });
       if (req.method === "GET" || req.method === "HEAD") { if (t === "contas" && failContas > 0) { failContas--; return send(res, 500, { message: "simulated network error" }); } return volta(rows.filter((r) => casa(r, f))); }
       if (req.method === "POST" && t === "ocorrencias") {
