@@ -5,6 +5,7 @@ import { MOSTRAR_EXEMPLOS } from "@/lib/config";
 import { ConviteInstalar } from "@/components/InstalarApp";
 import { SoParaAluno, SoParaContratante } from "@/components/GuiaPorConta";
 import { DepoimentosReais } from "@/components/DepoimentosReais";
+import { EmpresasParceiras } from "@/components/EmpresasParceiras";
 import { DestaquesInicio, LequeInicio, VagasInicio } from "@/components/VitrineInicio";
 import { Faixa, PapelRasgado } from "@/components/Zine";
 import { FolhaMarca, MarcaFolium } from "@/components/Marca";
@@ -206,6 +207,7 @@ export default function Inicio() {
       </section>
       </SoParaContratante>
 
+      <EmpresasParceiras />
       {!MOSTRAR_EXEMPLOS && <DepoimentosReais />}
       {MOSTRAR_EXEMPLOS && (
       <section className="secao">

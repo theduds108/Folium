@@ -182,6 +182,11 @@ export function MenuPrincipal({ grupos, logado = false }: { grupos: GrupoMenu[];
                         </Link>
                       </li>
                       <li>
+                        <Link href="/alertas" className={`menu-link${ativo(pathname, "/alertas") ? " ativo" : ""}`} onClick={() => fechar(false)}>
+                          <span className="menu-link-rotulo">Alertas por e-mail</span>
+                        </Link>
+                      </li>
+                      <li>
                         <button
                           type="button"
                           className="menu-link"
