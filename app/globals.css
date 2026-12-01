@@ -3250,6 +3250,9 @@ html { scroll-padding-top: 84px; }
 /* Importar currículo */
 .importar-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0; }
 .importar-curriculo { width: min(680px, calc(100vw - 24px)); }
+.abas-importar { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid var(--linha, currentColor); }
+.abas-importar button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: inherit; cursor: pointer; color: inherit; opacity: 0.7; }
+.abas-importar button.ativa { border-bottom-color: currentColor; opacity: 1; font-weight: 600; }
 .importar-lista ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .importar-lista .opcao { align-items: flex-start; border-radius: 12px; width: 100%; }
 .importar-lista .opcao > span { display: grid; gap: 2px; min-width: 0; }
@@ -4266,3 +4269,15 @@ html { scroll-padding-top: 84px; }
 main:focus { outline: 0; }
 input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px; }
 .link-texto { min-height: 24px; display: inline-flex; align-items: center; }
+
+/* Recomendações (editor e portfólio) */
+.recomendacoes > summary { cursor: pointer; }
+.recomendacoes-lista { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; }
+.recomendacao-item { border-top: 1px solid var(--linha); padding-top: 12px; }
+.recomendacao-texto { margin: 8px 0; padding: 0 0 0 12px; border-left: 3px solid var(--linha); white-space: pre-line; }
+.recomendacoes-vitrine { display: grid; gap: 16px; }
+.recomendacao-cartao { margin: 0; padding: 16px 18px; border: 1.5px solid var(--linha); border-radius: 4px; }
+.recomendacao-cartao blockquote { margin: 0 0 10px; }
+.recomendacao-cartao blockquote p { margin: 0 0 8px; }
+.recomendacao-cartao figcaption { display: grid; gap: 2px; font-size: var(--t-pequeno); }
+.recomendacao-nota { margin: 10px 0 0; font-size: var(--t-pequeno); }

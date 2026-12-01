@@ -5,9 +5,10 @@ import { denunciar } from "@/lib/repositorio";
 import { Seletor } from "@/components/Seletor";
 
 const MOTIVOS = ["Trabalho que não é do aluno", "Golpe ou cobrança indevida", "Conteúdo ofensivo", "Outro motivo"];
+const MOTIVOS_RECOMENDACAO = ["Texto falso ou escrito por outra pessoa", "Conteúdo ofensivo", "Propaganda ou golpe", "Outro motivo"];
 
 /** Denúncia de perfil ou vaga. Com o banco ligado, vai para a tabela "denuncias" para a equipe analisar. */
-export function Denunciar({ alvo, tipo = "perfil" }: { alvo: string; tipo?: "perfil" | "oportunidade" }) {
+export function Denunciar({ alvo, tipo = "perfil" }: { alvo: string; tipo?: "perfil" | "oportunidade" | "recomendacao" }) {
   const [aberto, setAberto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
@@ -19,7 +20,7 @@ export function Denunciar({ alvo, tipo = "perfil" }: { alvo: string; tipo?: "per
   if (!aberto)
     return (
       <button type="button" className="link-denuncia" onClick={() => setAberto(true)}>
-        {tipo === "perfil" ? "Denunciar este perfil" : "Denunciar esta vaga"}
+        {tipo === "perfil" ? "Denunciar este perfil" : tipo === "recomendacao" ? "Denunciar esta recomendação" : "Denunciar esta vaga"}
       </button>
     );
 
@@ -44,7 +45,7 @@ export function Denunciar({ alvo, tipo = "perfil" }: { alvo: string; tipo?: "per
     >
       <div className="campo">
         Motivo
-        <Seletor aria-label="Motivo da denúncia" name="motivo" required valor={motivo} onMudar={setMotivo} placeholder="Escolha" grupos={[{ opcoes: MOTIVOS }]} />
+        <Seletor aria-label="Motivo da denúncia" name="motivo" required valor={motivo} onMudar={setMotivo} placeholder="Escolha" grupos={[{ opcoes: tipo === "recomendacao" ? MOTIVOS_RECOMENDACAO : MOTIVOS }]} />
       </div>
       <label className="campo">
         Detalhes (opcional)

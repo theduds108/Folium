@@ -9,6 +9,8 @@ import { SeloCompleto } from "@/components/SeloCompleto";
 import { portfolioCompleto } from "@/lib/completude";
 import { SalvarTalento } from "./SalvarTalento";
 import { CopiarLink } from "@/components/CopiarLink";
+import { Denunciar } from "@/components/Denunciar";
+import { rotuloRelacao } from "@/lib/recomendacoes";
 import { DenunciarPerfil } from "@/components/seguranca/DenunciarAntes";
 import { BotaoPdf } from "@/components/BotaoPdf";
 import { CabecalhoPdf, LinkNoPdf } from "@/components/PdfPortfolio";
@@ -240,6 +242,27 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes, voltar = false }: {
               <div className="perfil-sobre">
                 {aluno.sobre.split(/\n+/).map((p, i) => <p key={i}>{p}</p>)}
               </div>
+            </section>
+          )}
+
+          {(aluno.recomendacoes?.length ?? 0) > 0 && (
+            <section className="perfil-secao revelar" aria-labelledby="recomendacoes-titulo">
+              <h2 id="recomendacoes-titulo">Recomendações</h2>
+              <div className="recomendacoes-vitrine">
+                {aluno.recomendacoes!.map((r) => (
+                  <figure key={r.id} className="recomendacao-cartao">
+                    <blockquote>
+                      {r.texto.split(/\n+/).map((p, i) => <p key={i}>{p}</p>)}
+                    </blockquote>
+                    <figcaption>
+                      <strong>{r.autor_nome}</strong>
+                      <span>{[r.autor_cargo, rotuloRelacao(r.relacao)].filter(Boolean).join(" · ")}</span>
+                    </figcaption>
+                    {!publico && <Denunciar alvo={r.id} tipo="recomendacao" />}
+                  </figure>
+                ))}
+              </div>
+              <p className="suave recomendacao-nota">Textos escritos por quem conviveu com o aluno e aprovados por ele.</p>
             </section>
           )}
 
