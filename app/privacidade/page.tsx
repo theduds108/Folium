@@ -34,6 +34,12 @@ const TRATAMENTOS: { dado: string; finalidade: string; base: string; prazo: stri
     prazo: "Enquanto a conta existir. Vagas ficam sem o login depois da exclusão",
   },
   {
+    dado: "Alertas por e-mail (se você ligar: frequência, o que já foi avisado e o código do link “Parar de receber”)",
+    finalidade: "Avisar por e-mail só o que combina com o seu perfil: vagas novas para o aluno, talentos para as vagas do contratante",
+    base: "Consentimento (art. 7º, I): começa desligado e você liga e desliga quando quiser, em Alertas por e-mail ou pelo link de cada e-mail",
+    prazo: "Até você desligar ou excluir a conta. O registro do que já foi avisado some em 180 dias",
+  },
+  {
     dado: "Combinados, convites e avaliações",
     finalidade: "Registrar o que foi combinado entre as partes e mostrar avaliações a quem tem conta aprovada",
     base: "Execução de contrato (art. 7º, V)",

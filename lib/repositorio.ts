@@ -952,6 +952,17 @@ export async function exportarMeusDados(): Promise<unknown> {
     if (funcaoAusente(error)) throw new Error("O download dos dados ainda não foi ativado pela equipe. Peça pela página Feedback que mandamos em até 15 dias.");
     throw traduzirErro(error);
   }
+  // Alertas por e-mail (01/12/2026): guardados à parte; entram na cópia se o SQL deles já rodou.
+  try {
+    const a = await sb.rpc("minhas_preferencias_alertas");
+    if (!a.error && a.data && data && typeof data === "object") {
+      const { servico_ligado: _servico, ...mine } = a.data as Record<string, unknown>;
+      void _servico;
+      return { ...(data as object), alertas_por_email: mine };
+    }
+  } catch {
+    /* sem os alertas: a cópia segue só com o resto */
+  }
   return data;
 }
 

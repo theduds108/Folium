@@ -258,13 +258,13 @@ declare
   v_hab text;
   v_norm text;
   v_area boolean := false;
-  v_servico boolean := coalesce(v_servico = any (p_servicos), false);
+  v_oferece boolean := coalesce(v_servico = any (p_servicos), false);
   v_tipo_ok boolean := coalesce(v_tipo = any (p_tipos), false);
   v_minha text := btrim(public.alertas_normalizar((regexp_split_to_array(coalesce(p_cidade, ''), '[,/-]'))[1]));
   v_dela text := btrim(public.alertas_normalizar((regexp_split_to_array(coalesce(v_cidade, ''), '[,/-]'))[1]));
   v_mesma_cidade boolean;
 begin
-  if v_servico then v_pontos := v_pontos + 40; end if;
+  if v_oferece then v_pontos := v_pontos + 40; end if;
 
   v_area := public.alertas_area_do_servico(v_servico) is not null
             and public.alertas_area_do_servico(v_servico) = any (public.alertas_areas_do_curso(p_curso));
@@ -290,7 +290,7 @@ begin
 
   return jsonb_build_object(
     'pontos', least(100, v_pontos),
-    'servico', v_servico,
+    'servico', v_oferece,
     'area', v_area,
     'habilidades', to_jsonb(v_citadas),
     'tipo', v_tipo_ok,
@@ -566,10 +566,10 @@ begin
   select btrim(decrypted_secret) into v_chave from vault.decrypted_secrets where name = 'alertas_api_key' limit 1;
   select btrim(decrypted_secret) into v_remetente from vault.decrypted_secrets where name = 'alertas_remetente' limit 1;
 
-  if coalesce(v_provedor, '') not in ('resend', 'brevo') then v_falta := v_falta || 'alertas_provedor (resend ou brevo)'; end if;
-  if coalesce(v_chave, '') = '' then v_falta := v_falta || 'alertas_api_key'; end if;
-  if coalesce(v_remetente, '') !~ '^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$' then v_falta := v_falta || 'alertas_remetente (um e-mail)'; end if;
-  if coalesce(v_ligado, '') <> 'sim' then v_falta := v_falta || 'alertas_ligado = sim'; end if;
+  if coalesce(v_provedor, '') not in ('resend', 'brevo') then v_falta := v_falta || 'alertas_provedor (resend ou brevo)'::text; end if;
+  if coalesce(v_chave, '') = '' then v_falta := v_falta || 'alertas_api_key'::text; end if;
+  if coalesce(v_remetente, '') !~ '^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$' then v_falta := v_falta || 'alertas_remetente (um e-mail)'::text; end if;
+  if coalesce(v_ligado, '') <> 'sim' then v_falta := v_falta || 'alertas_ligado = sim'::text; end if;
 
   if cardinality(v_falta) > 0 then
     select count(*) into n from public.alertas_montar(p_frequencia);

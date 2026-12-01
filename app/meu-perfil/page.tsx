@@ -3,6 +3,7 @@
 import { ConvidarColega } from "@/components/ConvidarColega";
 import { CopiarLinkPublico } from "@/components/CopiarLinkPublico";
 import { EstatisticasPerfil } from "@/components/EstatisticasPerfil";
+import { CartaoAlertas } from "@/components/CartaoAlertas";
 import { VagasParaVoce } from "@/components/VagasParaVoce";
 import type { PerfilParaVagas } from "@/lib/compatibilidade";
 import { lembrarMeuPortfolio } from "@/lib/negocios";
@@ -1332,6 +1333,7 @@ function Editor(props: PropsEditor) {
         {real && <EstatisticasPerfil />}
         {real && <ConvitePesquisa />}
         <VagasParaVoce perfil={paraVagas(r)} />
+        {real && <CartaoAlertas compacto />}
         <ConvidarColega />
         <p className="suave" style={{ fontWeight: 600, margin: "20px 0 8px" }}>Prévia do seu cartão</p>
         <div style={{ maxWidth: 360, pointerEvents: "none" }}>

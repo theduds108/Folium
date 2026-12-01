@@ -78,6 +78,22 @@ const server = http.createServer((req, res) => {
       const fn = p.split("/").pop();
       if (fn === "email_para_login") { const n = db.nomes_usuario.find((r) => r.nome === body.p_usuario); const u = n && users.find((x) => x.id === n.id); return send(res, 200, u && u.password === body.p_senha ? u.email : null); }
       if (fn === "nome_usuario_livre") { const me = who(req); const n = db.nomes_usuario.find((r) => r.nome === body.p_nome); return send(res, 200, !n || (me && n.id === me.id)); }
+      // Alertas de vagas por e-mail (20261130210000). Sem o serviço de envio ligado: servico_ligado = false.
+      if (fn === "minhas_preferencias_alertas" || fn === "salvar_preferencias_alertas") {
+        const me = who(req); if (!me) return send(res, 401, { message: "JWT expired" });
+        db.alertas_preferencias = db.alertas_preferencias || [];
+        let a = db.alertas_preferencias.find((x) => x.id === me.id);
+        if (fn === "salvar_preferencias_alertas") {
+          if (!a) { a = { id: me.id, frequencia: "desligado", exigencia: "combina", token: crypto.randomUUID(), ultimo_envio_em: null }; db.alertas_preferencias.push(a); }
+          a.frequencia = body.p_frequencia; a.exigencia = body.p_exigencia;
+        }
+        return send(res, 200, { frequencia: a ? a.frequencia : "desligado", exigencia: a ? a.exigencia : "combina", ultimo_envio_em: null, servico_ligado: false });
+      }
+      if (fn === "descadastrar_alertas") {
+        const a = (db.alertas_preferencias || []).find((x) => x.token === body.p_token);
+        if (a) a.frequencia = "desligado";
+        return send(res, 200, !!a);
+      }
       if (fn === "salvar_trabalhos") {
         const me = who(req); if (!me) return send(res, 401, { message: "JWT expired" });
         // Transação: se a gravação falhar, nada muda (POST:trabalhos simula a falha).
