@@ -6,6 +6,7 @@ import { LinkSeguro } from "@/lib/arquivos";
 import { GaleriaObra } from "@/components/GaleriaObra";
 import { SeloVerificado } from "@/components/Logo";
 import { SeloCompleto } from "@/components/SeloCompleto";
+import { SeloApoiador } from "@/components/SeloApoiador";
 import { portfolioCompleto } from "@/lib/completude";
 import { SalvarTalento } from "./SalvarTalento";
 import { CopiarLink } from "@/components/CopiarLink";
@@ -118,6 +119,7 @@ export function PerfilVista({ aluno, avaliacoes = [], acoes, voltar = false }: {
               <span className="perfil-selos">
                 <SeloVerificado />
                 {aluno.real && portfolioCompleto(aluno) && <SeloCompleto />}
+                {aluno.real && !aluno.publico && <SeloApoiador slug={aluno.slug} />}
               </span>
             </div>
           </div>
