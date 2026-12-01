@@ -151,6 +151,28 @@ const server = http.createServer((req, res) => {
         const premium = (db.contas || []).some((c) => c.id === me.id && c.plano === "premium");
         return send(res, 200, { premium, visitas_30: db.visitas || 0, visitas_7: premium ? db.visitas || 0 : null, visitas_contratantes_30: premium ? 0 : null, visitas_total: premium ? db.visitas || 0 : null, salvos: premium ? 0 : null, interesses: (db.interesses || []).filter((i) => i.perfil_id === me.id).length, convites: (db.convites || []).filter((c) => c.perfil_id === me.id).length });
       }
+      // ---- Candidaturas (20261201170000): status só muda por funções, e só o dono da vaga.
+      if (fn === "minhas_candidaturas") {
+        const me = who(req); if (!me) return send(res, 401, { message: "JWT expired" });
+        return send(res, 200, (db.interesses || []).filter((i) => i.perfil_id === me.id).map((i) => { const o = (db.oportunidades || []).find((x) => x.id === i.oportunidade_id) || {}; return { oportunidade_id: o.id, titulo: o.titulo, empresa: o.empresa, tipo: o.tipo, servico: o.servico, cidade: o.cidade, contato: o.status === "aprovada" ? o.contato : "", vaga_no_mural: o.status === "aprovada", status: i.status || "enviada", resultado: i.resultado || null, criado_em: i.criado_em || new Date().toISOString(), status_em: i.status_em || new Date().toISOString(), novidade: !!i.novidade }; }));
+      }
+      if (fn === "ver_minhas_candidaturas") { const me = who(req); for (const i of (db.interesses || [])) if (me && i.perfil_id === me.id) i.novidade = false; return send(res, 200, null); }
+      if (fn === "abrir_candidatos") {
+        const me = who(req); const o = (db.oportunidades || []).find((x) => x.id === body.p_vaga && me && x.autor_id === me.id);
+        if (!o) return send(res, 404, { code: "P0002", message: "Vaga não encontrada" });
+        const lista = (db.interesses || []).filter((i) => i.oportunidade_id === o.id);
+        for (const i of lista) if ((i.status || "enviada") === "enviada") { i.status = "vista"; i.novidade = true; }
+        return send(res, 200, lista.map((i) => { const p = (db.perfis || []).find((x) => x.id === i.perfil_id); return p && p.publicado ? { perfil_id: p.id, nome: p.nome, slug: p.slug, curso: p.curso, semestre: p.semestre, status: i.status, resultado: i.resultado || null, criado_em: i.criado_em || "", status_em: i.status_em || "" } : null; }).filter(Boolean));
+      }
+      if (fn === "mudar_candidatura") {
+        const me = who(req); const o = (db.oportunidades || []).find((x) => x.id === body.p_vaga && me && x.autor_id === me.id);
+        if (!o) return send(res, 404, { code: "P0002", message: "Vaga não encontrada" });
+        if (body.p_status === "encerrada" && !["selecionada", "nao_selecionada", "vaga_encerrada"].includes(body.p_resultado)) return send(res, 400, { code: "P0001", message: "Escolha como a candidatura terminou" });
+        const i = (db.interesses || []).find((x) => x.oportunidade_id === o.id && x.perfil_id === body.p_perfil);
+        if (!i) return send(res, 404, { code: "P0002", message: "Candidatura não encontrada" });
+        i.status = body.p_status; i.resultado = body.p_status === "encerrada" ? body.p_resultado : null; i.status_em = new Date().toISOString(); i.novidade = true;
+        return send(res, 200, null);
+      }
       if (fn === "responder_convite") {
         const me = who(req); const c = (db.convites || []).find((x) => x.id === body.p_id && me && x.perfil_id === me.id);
         if (!c) return send(res, 404, { code: "P0002", message: "Convite não encontrado" });
@@ -327,6 +349,7 @@ const server = http.createServer((req, res) => {
         if (req.method === "POST") { for (const b of (Array.isArray(body) ? body : [body])) { b.criado_em ??= new Date().toISOString(); b.nota ??= ""; } }
         if (req.method === "DELETE") { db[t] = rows.filter((r) => !(r.contratante_id === me.id && casa(r, f))); return send(res, 204); }
       }
+      if (req.method === "GET" && t === "oportunidades" && /interesses\(count\)/.test(url.searchParams.get("select") || "")) return volta(rows.filter((r) => casa(r, f)).map((r) => ({ ...r, interesses: [{ count: (db.interesses || []).filter((i) => i.oportunidade_id === r.id).length }] })));
       if (req.method === "GET" && t === "perfis" && /trabalhos(!\w+)?\(/.test(url.searchParams.get("select") || "")) { const colsSel = (url.searchParams.get("select") || "").split(",").map((c) => c.trim().replace(/\(.*$/, "").replace(/!.*$/, "")); const l = rows.filter((r) => casa(r, f)).map((r) => { const o = { trabalhos: (db.trabalhos || []).filter((x) => x.perfil_id === r.id) }; for (const c of colsSel) if (c in r) o[c] = r[c]; return colsSel.includes("*") ? { ...r, ...o } : o; }); return volta(l); }
       if (t === "interesses" && req.method === "POST" && !(db.perfis || []).some((x) => x.id === body.perfil_id)) return send(res, 409, { code: "23503", message: "insert or update on table \"interesses\" violates foreign key constraint" });
       if (req.method === "GET" || req.method === "HEAD") { if (t === "contas" && failContas > 0) { failContas--; return send(res, 500, { message: "simulated network error" }); } return volta(rows.filter((r) => casa(r, f))); }

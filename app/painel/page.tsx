@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Area, SeloPlano, TravaPremium } from "@/components/Area";
+import { CandidatosVaga } from "@/components/CandidatosVaga";
 import { CartaoAlertas } from "@/components/CartaoAlertas";
 import { FavoritosPainel } from "@/components/FavoritosPainel";
 import { ConvitePesquisa } from "@/components/ConvitePesquisa";
@@ -46,7 +47,7 @@ function PainelContratante({ conta, premium }: { conta: Conta; premium: boolean 
           <h1 className="titulo-pagina">{nome ? `Olá, ${nome}` : "Seu painel"}</h1>
           <SeloPlano premium={premium} />
         </div>
-        <p className="cabecalho-arquivo-desc">Publique vagas, acompanhe quem se interessou e guarde os talentos que chamaram sua atenção.</p>
+        <p className="cabecalho-arquivo-desc">Publique vagas, acompanhe os candidatos de cada vaga e guarde os talentos que chamaram sua atenção.</p>
       </header>
 
       {!conta.aprovada && (
@@ -109,9 +110,10 @@ function PainelContratante({ conta, premium }: { conta: Conta; premium: boolean 
                   <div className="lista-vagas-dados">
                     <span className={STATUS[v.status].classe}>{STATUS[v.status].rotulo}</span>
                     <span className="suave">
-                      {v.interessados === 1 ? "1 aluno interessado" : `${v.interessados} alunos interessados`} · {v.publicadaHa}
+                      {v.interessados === 1 ? "1 candidato" : `${v.interessados} candidatos`} · {v.publicadaHa}
                     </span>
                   </div>
+                  {v.status === "aprovada" && <CandidatosVaga vagaId={v.id} total={v.interessados} />}
                 </li>
               ))}
             </ul>
@@ -140,7 +142,7 @@ function DadosContratante({ conta }: { conta: Conta }) {
   return (
     <section className="cartao bloco painel-secao" aria-labelledby="titulo-dados">
       <h2 id="titulo-dados" className="h-pequeno">Seus dados</h2>
-      <p className="ajuda" style={{ marginTop: 0 }}>Usados para preencher suas vagas. Só a equipe e os alunos interessados veem o contato.</p>
+      <p className="ajuda" style={{ marginTop: 0 }}>Usados para preencher suas vagas. Só a equipe e os alunos que se candidataram veem o contato.</p>
       <form
         className="form"
         onSubmit={async (e) => {
