@@ -32,6 +32,43 @@ export type Novidade = {
 };
 
 export const NOVIDADES: Novidade[] = [
+  // ---- 01/12/2026 (Premium: lista de espera, liberação manual)
+  {
+    id: "2026-12-01-premium-estatisticas-semanas",
+    data: "2026-12-01",
+    titulo: "Premium: visitas semana a semana",
+    texto:
+      "No seu portfólio em números, quem for Premium vê um gráfico das últimas 8 semanas, com a parte das visitas que veio de contratantes. São só números: nunca aparece quem visitou.",
+    para: "colaborador",
+    link: { href: "/planos/", rotulo: "Ver o Premium" },
+  },
+  {
+    id: "2026-12-01-premium-selo-apoiador",
+    data: "2026-12-01",
+    titulo: "Premium: selo Apoiador no portfólio",
+    texto:
+      "Quem tem o Premium ganha o selo “Apoiador Premium” e uma moldura cobre na foto do portfólio, visíveis para quem está logado. A ordem da lista de Talentos não muda por causa disso.",
+    para: "todos",
+    link: { href: "/planos/", rotulo: "Ver os planos" },
+  },
+  {
+    id: "2026-12-01-premium-filtros-avancados",
+    data: "2026-12-01",
+    titulo: "Premium: filtros avançados nos talentos",
+    texto:
+      "Contratantes Premium filtram a busca por portfólio completo, com recomendação, com 3 trabalhos ou mais e por quem aceita estágio. A ordem da lista continua a mesma para todos.",
+    para: "contratante",
+    link: { href: "/talentos/", rotulo: "Ver talentos" },
+  },
+  {
+    id: "2026-12-01-premium-resumo-vaga",
+    data: "2026-12-01",
+    titulo: "Premium: resumo de cada vaga",
+    texto:
+      "Ao abrir os candidatos de uma vaga, o Premium vê quantos estão em cada etapa e de quais cursos eles vêm. Também sobe para 40 o limite de conversas novas por dia (no grátis são 20).",
+    para: "contratante",
+    link: { href: "/painel/", rotulo: "Ver meu painel" },
+  },
   // ---- 01/12/2026
   {
     id: "2026-12-01-ordem-talentos",

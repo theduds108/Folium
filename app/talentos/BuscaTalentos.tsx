@@ -10,6 +10,8 @@ import { EsqueletoPolaroide } from "@/components/Esqueleto";
 import { listarAlunosReais } from "@/lib/repositorio";
 import { bancoLigado } from "@/lib/supabase";
 import { useConta } from "@/lib/conta";
+import { portfolioCompleto } from "@/lib/completude";
+import { TravaPremium } from "@/components/Area";
 import { vitrinePublica } from "@/lib/negocios";
 import { PedirConta } from "@/components/SoComConta";
 
@@ -29,7 +31,14 @@ export function BuscaTalentos() {
   const [falhou, setFalhou] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-  const { logado, carregando: contaCarregando } = useConta();
+  const { conta, premium, logado, carregando: contaCarregando } = useConta();
+  // Filtros avançados: só para contratante Premium (filtram o que já aparece na lista; nenhum dado novo é mostrado).
+  const [soCompletos, setSoCompletos] = useState(false);
+  const [soComRecomendacao, setSoComRecomendacao] = useState(false);
+  const [soMaisTrabalhos, setSoMaisTrabalhos] = useState(false);
+  const [soEstagio, setSoEstagio] = useState(false);
+  const ehContratante = conta?.tipo === "contratante";
+  const avancados = ehContratante && premium;
   // Sem conta: só a vitrine aberta (portfólios sem contatos). Fechada no banco, volta o convite para entrar.
   const [fechada, setFechada] = useState(false);
 
@@ -65,15 +74,29 @@ export function BuscaTalentos() {
       if (curso && a.curso !== curso) return false;
       if (servico && !a.servicos.includes(servico)) return false;
       if (soDisponiveis && !a.disponivel) return false;
+      if (avancados) {
+        if (soCompletos && !portfolioCompleto(a)) return false;
+        if (soComRecomendacao && !(a.recomendacoes?.length)) return false;
+        if (soMaisTrabalhos && a.trabalhos.length < 3) return false;
+        if (soEstagio && !a.tiposVaga?.includes("Estágio")) return false;
+      }
       if (termos.length === 0) return true;
       const alvo = normalizar(
         [a.nome, a.titulo ?? "", a.curso, a.bio, ...a.servicos, ...a.habilidades, ...a.trabalhos.map((t) => t.titulo)].join(" ")
       );
       return termos.every((t) => alvo.includes(t));
     });
-  }, [todos, texto, curso, servico, soDisponiveis]);
+  }, [todos, texto, curso, servico, soDisponiveis, avancados, soCompletos, soComRecomendacao, soMaisTrabalhos, soEstagio]);
 
-  const ativos = [curso, servico, soDisponiveis ? "Só disponíveis" : ""].filter(Boolean);
+  const ativos = [
+    curso,
+    servico,
+    soDisponiveis ? "Só disponíveis" : "",
+    avancados && soCompletos ? "Portfólio completo" : "",
+    avancados && soComRecomendacao ? "Com recomendação" : "",
+    avancados && soMaisTrabalhos ? "3+ trabalhos" : "",
+    avancados && soEstagio ? "Aceita estágio" : "",
+  ].filter(Boolean);
   const temFiltro = ativos.length > 0 || texto.trim() !== "";
 
   const limpar = () => {
@@ -81,6 +104,10 @@ export function BuscaTalentos() {
     setCurso("");
     setServico("");
     setSoDisponiveis(false);
+    setSoCompletos(false);
+    setSoComRecomendacao(false);
+    setSoMaisTrabalhos(false);
+    setSoEstagio(false);
   };
 
   const total = resultado.length;
@@ -141,6 +168,29 @@ export function BuscaTalentos() {
                 <input type="checkbox" checked={soDisponiveis} onChange={(e) => setSoDisponiveis(e.target.checked)} />
                 Só quem está disponível
               </label>
+              {avancados && (
+                <>
+                  <label className="filtro-check">
+                    <input type="checkbox" checked={soCompletos} onChange={(e) => setSoCompletos(e.target.checked)} />
+                    Portfólio completo
+                  </label>
+                  <label className="filtro-check">
+                    <input type="checkbox" checked={soComRecomendacao} onChange={(e) => setSoComRecomendacao(e.target.checked)} />
+                    Com recomendação de professor ou colega
+                  </label>
+                  <label className="filtro-check">
+                    <input type="checkbox" checked={soMaisTrabalhos} onChange={(e) => setSoMaisTrabalhos(e.target.checked)} />
+                    Com 3 trabalhos ou mais
+                  </label>
+                  <label className="filtro-check">
+                    <input type="checkbox" checked={soEstagio} onChange={(e) => setSoEstagio(e.target.checked)} />
+                    Aceita estágio
+                  </label>
+                </>
+              )}
+              {ehContratante && !premium && (
+                <TravaPremium compacto titulo="Filtros avançados" texto="No Premium você filtra por portfólio completo, com recomendação, com 3 trabalhos ou mais e por quem aceita estágio." />
+              )}
             </div>
           </div>
         </form>

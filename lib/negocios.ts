@@ -143,6 +143,28 @@ export async function minhasEstatisticas(): Promise<Estatisticas | null> {
   return (data as Estatisticas | null) ?? null;
 }
 
+/** O dono deste portfólio publicado tem Premium em vigor? (só sim/não; sem o SQL ou sem login: false) */
+export async function perfilApoiador(slug: string): Promise<boolean> {
+  const sb = supabase();
+  if (!sb) return false;
+  const { data, error } = await sb.rpc("perfil_apoiador", { p_slug: slug });
+  return !error && data === true;
+}
+
+export type SemanaVisitas = { de: string; ate: string; total: number; contratantes: number; colaboradores: number };
+
+/** Visitas das últimas 8 semanas (só números, nunca quem visitou). Só o Premium recebe; grátis ou sem o SQL: null. */
+export async function minhasEstatisticasSemanas(): Promise<SemanaVisitas[] | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc("minhas_estatisticas_semanas");
+  if (error) {
+    if (semMigracao(error)) return null;
+    throw traduzirErro(error);
+  }
+  return Array.isArray(data) ? (data as SemanaVisitas[]) : null;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Vagas novas (10)
 
