@@ -218,6 +218,11 @@ const server = http.createServer((req, res) => {
           || (db.interesses || []).some((i) => i.oportunidade_id === o.id && i.perfil_id === me.id)
           || (db.convites || []).some((c) => c.oportunidade_id === o.id && c.perfil_id === me.id))).map((o) => ({ id: o.id, contato: o.contato || "" })));
       }
+      if (fn === "apoiadores_publicados") {
+        // Ids dos portfólios publicados cujo dono tem Premium (só para o selo "Em destaque").
+        const me = who(req); if (!me) return send(res, 200, []);
+        return send(res, 200, (db.perfis || []).filter((p) => p.publicado && (db.contas || []).some((c) => c.id === p.id && c.plano === "premium")).map((p) => p.id));
+      }
       if (fn === "contatos_perfis") {
         // Contratante com aprovada_em = null está em análise: só vê os próprios (nenhum).
         const me = who(req); if (!me) return send(res, 401, { message: "JWT expired" });

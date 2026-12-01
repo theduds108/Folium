@@ -117,6 +117,8 @@ export type Aluno = {
   curriculo?: string;
   /** Quem está vendo é contratante em análise: WhatsApp, e-mail, currículo e certificados vêm vazios. */
   contatosOcultos?: boolean;
+  /** Dono com Premium em vigor: só um selo "Em destaque" no cartão (não muda a ordem da lista). */
+  apoiador?: boolean;
   whatsapp: string;
   email: string;
   trabalhos: Trabalho[];

@@ -44,6 +44,7 @@ export function CartaoAluno({ aluno, semLink = false, selo }: { aluno: Aluno; /*
         )}
         <span className="polaroide-curso">{aluno.curso}</span>
         {completo && <SeloCompleto pequeno />}
+        {aluno.apoiador && <span className="selo-destaque-cartao" title="Esta pessoa apoia o Fólium com o plano Premium">Em destaque</span>}
       </span>
       <span className="polaroide-corpo">
         <span className="polaroide-nome">{aluno.nome}</span>

@@ -222,6 +222,14 @@ async function comContatos(perfis: PerfilComTrabalhos[]): Promise<PerfilComTraba
   });
 }
 
+/** Ids dos portfólios publicados cujo dono tem Premium (só para o selo; sem o SQL ou sem login, vazio). */
+async function idsApoiadores(): Promise<Set<string>> {
+  const sb = supabase();
+  if (!sb) return new Set();
+  const r = await sb.rpc("apoiadores_publicados");
+  return r.error || !Array.isArray(r.data) ? new Set() : new Set((r.data as string[]).map(String));
+}
+
 /**
  * Perfis publicados, quem entrou no Fólium mais recentemente primeiro (criado_em; id desempata).
  * Não usar atualizado_em: qualquer edição mínima no perfil mudava a posição da pessoa em Talentos
@@ -240,7 +248,8 @@ export async function listarAlunosReais(lancarErro = false): Promise<Aluno[]> {
     return [];
   }
   try {
-    return (await comContatos(data as unknown as PerfilComTrabalhos[])).map(paraAluno);
+    const [lista, apoiadores] = await Promise.all([comContatos(data as unknown as PerfilComTrabalhos[]), idsApoiadores()]);
+    return lista.map((p) => ({ ...paraAluno(p), apoiador: apoiadores.has(p.id) || undefined }));
   } catch (e) {
     console.error("Erro ao ler contatos", e);
     if (lancarErro) throw e;
