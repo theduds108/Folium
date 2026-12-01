@@ -43,4 +43,4 @@ export const MOSTRAR_ALUNOS_EXEMPLO = false;
  * ligada (supabase/migrations/20261127120000_vitrine_aberta.sql); fechar no banco já basta para
  * esconder tudo. Para voltar ao normal no site, troque para false.
  */
-export const VITRINE_ABERTA = true;
+export const VITRINE_ABERTA = false;

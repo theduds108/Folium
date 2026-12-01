@@ -141,11 +141,11 @@ export function paraAluno(p: PerfilComTrabalhos): Aluno {
 }
 
 /**
- * Colunas do portfólio que qualquer conta lê. WhatsApp, e-mail, currículo e certificados ficam de
- * fora: vêm de contatos_perfis(), que só entrega para alunos, equipe e contratantes aprovados
+ * Colunas do portfólio que qualquer conta lê. WhatsApp, e-mail, currículo, certificados, redes
+ * (links) e experiências ficam de fora: vêm de contatos_perfis(), que só entrega para alunos, equipe e contratantes aprovados
  * (migração 20261112000000_seguranca_auditoria.sql).
  */
-const CAMPOS_PERFIL = "id, slug, nome, curso, semestre, cidade, bio, servicos, habilidades, valor_referencia, foto_url, disponivel, publicado, titulo, sobre_longo, conclusao, formacao, modalidades, tipos_vaga, links, experiencias, idiomas, link_publico, trabalhos!perfil_id(*)" as const;
+const CAMPOS_PERFIL = "id, slug, nome, curso, semestre, cidade, bio, servicos, habilidades, valor_referencia, foto_url, disponivel, publicado, titulo, sobre_longo, conclusao, formacao, modalidades, tipos_vaga, idiomas, link_publico, trabalhos!perfil_id(*)" as const;
 /** Banco sem a coluna formacao (SQL de 13/11 ainda não rodado): lê o resto, como antes. */
 const CAMPOS_SEM_FORMACAO = CAMPOS_PERFIL.replace(" formacao,", "");
 /** Quando o banco recusou a coluna formacao (permissão ou coluna ausente): evita repetir a consulta por 2 min nas listas. */
@@ -194,7 +194,7 @@ async function lerPerfis<T>(
   return { ...r3, formacaoLida: false };
 }
 
-type Contatos = Pick<PerfilBanco, "id" | "whatsapp" | "email_contato" | "curriculo_url" | "certificados">;
+type Contatos = Pick<PerfilBanco, "id" | "whatsapp" | "email_contato" | "curriculo_url" | "certificados"> & Partial<Pick<PerfilBanco, "links" | "experiencias">>;
 
 /**
  * Junta os contatos aos perfis. Quem não pode ver (contratante em análise) recebe os perfis
@@ -209,7 +209,7 @@ async function comContatos(perfis: PerfilComTrabalhos[]): Promise<PerfilComTraba
   const r = await sb.rpc("contatos_perfis", { p_ids: ids });
   if (!r.error) lista = (r.data as Contatos[] | null) ?? [];
   else if (funcaoAusente(r.error)) {
-    const d = await sb.from("perfis").select("id, whatsapp, email_contato, curriculo_url, certificados").in("id", ids);
+    const d = await sb.from("perfis").select("id, whatsapp, email_contato, curriculo_url, certificados, links, experiencias").in("id", ids);
     if (d.error) throw traduzirErro(d.error);
     lista = (d.data as Contatos[]) ?? [];
   } else throw traduzirErro(r.error);
@@ -218,7 +218,7 @@ async function comContatos(perfis: PerfilComTrabalhos[]): Promise<PerfilComTraba
     const c = porId.get(p.id);
     return c
       ? { ...p, ...c }
-      : { ...p, whatsapp: "", email_contato: "", curriculo_url: null, certificados: [], contatos_ocultos: true };
+      : { ...p, whatsapp: "", email_contato: "", curriculo_url: null, certificados: [], links: {}, experiencias: [], contatos_ocultos: true };
   });
 }
 
