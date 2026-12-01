@@ -17,7 +17,7 @@
     "pdfjs-dist": "4.10.38",
     "qrcode-generator": "^1.4.4",
     "react": "19.3.1",
-    "react-dom": "19.1.1",
+    "react-dom": "19.3.1",
     "scrollreveal": "^4.0.9",
     "three": "^0.187.0"
   },
@@ -25,7 +25,7 @@
     "@eslint/eslintrc": "^3.3.7",
     "@types/node": "22.15.3",
     "@types/react": "19.3.3",
-    "@types/react-dom": "19.1.9",
+    "@types/react-dom": "19.3.0",
     "@types/three": "^0.187.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.29",
