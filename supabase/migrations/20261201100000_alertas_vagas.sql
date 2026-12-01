@@ -41,6 +41,15 @@ create table if not exists public.alertas_preferencias (
 alter table public.alertas_preferencias enable row level security;
 revoke all on public.alertas_preferencias from anon, authenticated;
 
+-- Cada e-mail enviado, só para contar o teto de 3 por semana no modo diário (01/12/2026).
+create table if not exists public.alertas_envios (
+  usuario_id uuid not null references auth.users (id) on delete cascade,
+  enviado_em timestamptz not null default now()
+);
+create index if not exists alertas_envios_usuario on public.alertas_envios (usuario_id, enviado_em desc);
+alter table public.alertas_envios enable row level security;
+revoke all on public.alertas_envios from anon, authenticated;
+
 -- O que já foi avisado, para não mandar a mesma vaga (ou o mesmo talento) duas vezes.
 create table if not exists public.alertas_enviados (
   usuario_id uuid not null references auth.users (id) on delete cascade,
@@ -418,6 +427,10 @@ begin
       join auth.users u on u.id = a.id and u.email is not null and u.email_confirmed_at is not null
      where a.frequencia = p_frequencia
        and (a.ultimo_envio_em is null or a.ultimo_envio_em < now() - v_intervalo)
+       -- Pausa automática: quem não entra há 60 dias não recebe (a escolha fica guardada para quando voltar).
+       and coalesce(u.last_sign_in_at, u.created_at) > now() - interval '60 days'
+       -- Teto: no máximo 3 e-mails em 7 dias, mesmo no modo diário.
+       and (select count(*) from public.alertas_envios ev where ev.usuario_id = a.id and ev.enviado_em > now() - interval '7 days') < 3
        and not public.conta_suspensa(a.id)
   loop
     select jsonb_agg(x order by x.ordem), max(x.total)
@@ -483,6 +496,10 @@ begin
       join auth.users u on u.id = a.id and u.email is not null and u.email_confirmed_at is not null
      where a.frequencia = p_frequencia
        and (a.ultimo_envio_em is null or a.ultimo_envio_em < now() - v_intervalo)
+       -- Pausa automática: quem não entra há 60 dias não recebe (a escolha fica guardada para quando voltar).
+       and coalesce(u.last_sign_in_at, u.created_at) > now() - interval '60 days'
+       -- Teto: no máximo 3 e-mails em 7 dias, mesmo no modo diário.
+       and (select count(*) from public.alertas_envios ev where ev.usuario_id = a.id and ev.enviado_em > now() - interval '7 days') < 3
        and not public.conta_suspensa(a.id)
   loop
     select jsonb_agg(x order by x.ordem), max(x.total)
@@ -583,6 +600,7 @@ begin
   end if;
 
   delete from public.alertas_enviados where enviado_em < now() - interval '180 days';
+  delete from public.alertas_envios where enviado_em < now() - interval '30 days';
 
   for m in select * from public.alertas_montar(p_frequencia) limit v_limite loop
     if v_provedor = 'resend' then
@@ -617,6 +635,7 @@ begin
     select m.usuario_id, m.tipo, x from unnest(m.itens) x
     on conflict do nothing;
     update public.alertas_preferencias set ultimo_envio_em = now() where id = m.usuario_id;
+    insert into public.alertas_envios (usuario_id) values (m.usuario_id);
     n := n + 1;
   end loop;
 

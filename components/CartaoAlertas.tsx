@@ -11,15 +11,16 @@ import {
   type PreferenciasAlertas,
 } from "@/lib/alertas";
 
-const FREQUENCIAS: { v: FrequenciaAlerta; rotulo: string }[] = [
+// O semanal vem em segundo e marcado como recomendado: é o que menos enche a caixa de e-mail.
+const FREQUENCIAS: { v: FrequenciaAlerta; rotulo: string; dica?: string }[] = [
   { v: "desligado", rotulo: "Desligado" },
-  { v: "diario", rotulo: "Uma vez por dia" },
-  { v: "semanal", rotulo: "Uma vez por semana" },
+  { v: "semanal", rotulo: "Toda semana", dica: "recomendado" },
+  { v: "diario", rotulo: "Todo dia" },
 ];
 
 const EXIGENCIAS: { v: ExigenciaAlerta; rotulo: string }[] = [
-  { v: "combina", rotulo: "Que combinam (nota 30 ou mais)" },
-  { v: "combina_muito", rotulo: "Só as que combinam muito (nota 60 ou mais)" },
+  { v: "combina", rotulo: "Que combinam" },
+  { v: "combina_muito", rotulo: "Só as que combinam muito" },
 ];
 
 /**
@@ -50,8 +51,8 @@ export function CartaoAlertas({ compacto = false }: { compacto?: boolean }) {
   }, [id]);
 
   if (!id || (tipo !== "colaborador" && tipo !== "contratante")) return null;
-  const aluno = tipo === "colaborador";
-  const o_que = aluno
+  const aluna = tipo === "colaborador";
+  const o_que = aluna
     ? "vagas novas do mural que combinam com o seu portfólio"
     : "alunos que combinam com as vagas que você publicou";
 
@@ -74,7 +75,7 @@ export function CartaoAlertas({ compacto = false }: { compacto?: boolean }) {
   if (compacto) {
     if (semSql || !prefs) return null;
     return (
-      <aside className="cartao cartao-alertas" aria-labelledby="alertas-resumo">
+      <aside className="cartao cartao-alertas cartao-alertas-resumo" aria-labelledby="alertas-resumo">
         <strong id="alertas-resumo">Alertas por e-mail</strong>
         <p className="suave">
           {prefs.frequencia === "desligado"
@@ -95,29 +96,31 @@ export function CartaoAlertas({ compacto = false }: { compacto?: boolean }) {
   if (!prefs) return <section className="cartao cartao-alertas"><p className="suave" style={{ margin: 0 }}>Carregando…</p></section>;
 
   const ligado = prefs.frequencia !== "desligado";
+  const diario = prefs.frequencia === "diario";
   return (
     <section className="cartao cartao-alertas" aria-labelledby="alertas-titulo">
       <h2 id="alertas-titulo" className="h-pequeno">Alertas por e-mail</h2>
       <p className="suave">
-        Você recebe {o_que}, só quando houver algo novo. Nada de e-mail genérico: se nada combinar, nada é enviado.
-        {aluno ? " Vagas em que você já demonstrou interesse não voltam." : " O e-mail mostra o curso e a vaga, sem nome nem contato do aluno."}
+        Você recebe {o_que}, só quando houver algo novo. Se nada combinar, nada é enviado.
+        {!aluna && " O e-mail mostra o curso e a vaga, sem nome nem contato do aluno."}
       </p>
 
-      <fieldset className="campo" style={{ border: 0, padding: 0, margin: "12px 0 0" }}>
+      <fieldset className="alertas-grupo">
         <legend>Com que frequência?</legend>
         <div className="opcoes">
           {FREQUENCIAS.map((f) => (
             <label key={f.v} className="opcao">
               <input type="radio" name="alerta-frequencia" checked={prefs.frequencia === f.v} onChange={() => mudar(f.v, prefs.exigencia)} />
-              {f.rotulo}
+              <span>{f.rotulo}{f.dica && <small className="alertas-dica"> · {f.dica}</small>}</span>
             </label>
           ))}
         </div>
+        {diario && <p className="ajuda">No máximo 3 e-mails por semana, mesmo no modo diário.</p>}
       </fieldset>
 
       {ligado && (
-        <fieldset className="campo" style={{ border: 0, padding: 0, margin: "12px 0 0" }}>
-          <legend>{aluno ? "Quais vagas?" : "Quais talentos?"}</legend>
+        <fieldset className="alertas-grupo">
+          <legend>{aluna ? "Quais vagas?" : "Quais talentos?"}</legend>
           <div className="opcoes">
             {EXIGENCIAS.map((x) => (
               <label key={x.v} className="opcao">
@@ -129,16 +132,17 @@ export function CartaoAlertas({ compacto = false }: { compacto?: boolean }) {
         </fieldset>
       )}
 
-      <p className="ajuda" role="status" aria-live="polite" style={{ margin: "12px 0 0" }}>
-        {estado === "salvando" ? "Salvando…" : estado === "salvo" ? (ligado ? "Salvo. Você pode desligar quando quiser." : "Alertas desligados.") : "Todo e-mail tem o link “Parar de receber”."}
-        {ligado && !prefs.servicoLigado && " Sua escolha está guardada: os e-mails começam a sair quando a equipe ativar o envio."}
+      <p className="ajuda" role="status" aria-live="polite">
+        {estado === "salvando" ? "Salvando…" : estado === "salvo" ? (ligado ? "Salvo. Você pode desligar quando quiser." : "Alertas desligados.") : "Sua escolha é salva ao tocar. Todo e-mail tem o link “Parar de receber”."}
+        {ligado && !prefs.servicoLigado && " Os e-mails começam quando a equipe ativar o envio."}
       </p>
-      {!aluno && !conta?.aprovada && (
+      {!aluna && !conta?.aprovada && (
         <p className="ajuda">Os alertas de talentos começam depois que a equipe aprovar o seu cadastro.</p>
       )}
       {erro && <p className="erro" role="alert">{erro}</p>}
-      <p className="ajuda" style={{ marginBottom: 0 }}>
-        Como cuidamos dos seus dados: <Link href="/privacidade" className="link-denuncia">política de privacidade</Link>.
+      <p className="ajuda">
+        Quem não entra no Fólium há 60 dias fica sem alertas até voltar.{" "}
+        <Link href="/privacidade" className="link-denuncia">Privacidade</Link>
       </p>
     </section>
   );
