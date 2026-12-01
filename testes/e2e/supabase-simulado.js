@@ -216,7 +216,7 @@ const server = http.createServer((req, res) => {
         const conta = (db.contas || []).find((c) => c.id === me.id);
         const pode = !(conta && conta.tipo === "contratante" && conta.aprovada_em === null) || (db.equipe || []).some((e) => e.id === me.id);
         return send(res, 200, (db.perfis || []).filter((r) => (body.p_ids || []).includes(r.id) && (r.id === me.id || pode))
-          .map((r) => ({ id: r.id, whatsapp: r.whatsapp || "", email_contato: r.email_contato || "", curriculo_url: r.curriculo_url || null, certificados: r.certificados || [] })));
+          .map((r) => ({ id: r.id, whatsapp: r.whatsapp || "", email_contato: r.email_contato || "", curriculo_url: r.curriculo_url || null, certificados: r.certificados || [], links: r.links || {}, experiencias: r.experiencias || [] })));
       }
       // ---- Segurança das pessoas (12/11 à tarde)
       if (fn === "aceitar_termos") { const me = who(req); const c = (db.contas || []).find((x) => me && x.id === me.id); if (c) { c.termos_aceitos_em = new Date().toISOString(); c.termos_versao = body.p_versao; } return send(res, 200, null); }
