@@ -1364,14 +1364,6 @@ h3 { font-size: var(--t-base); letter-spacing: 0.01em; }
 }
 .tabela td { padding: 12px 16px; border-top: 1px solid var(--linha); vertical-align: top; }
 
-.equipe {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 16px;
-}
-
 .equipe-item { padding: 12px 18px; font-weight: var(--peso-medio); }
 
 .aviso-empresa {
@@ -2875,7 +2867,8 @@ html { scroll-padding-top: 84px; }
   .grade-alunos .polaroide-com-estrela:hover, .grade-alunos .polaroide-com-estrela:focus-within { translate: none; }
   .botao-favorito-cartao:hover { transform: none; }
 }
-.publicar-destaque { padding: 10px 12px; border: 1px dashed var(--cobre-texto); border-radius: 10px; }
+.publicar-destaque { padding: 10px 12px; border: 1px dashed var(--cobre-texto); border-radius: 10px; white-space: normal; align-items: flex-start; }
+.publicar-destaque > span { min-width: 0; overflow-wrap: anywhere; }
 
 /* Planos por tipo de conta */
 .planos-grupo { padding-top: 8px; }
@@ -3882,6 +3875,10 @@ html { scroll-padding-top: 84px; }
 
 /* Painel da equipe */
 .equipe .abas-equipe { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+/* Aviso de ação do painel: faixa de largura total entre as abas e o conteúdo, some sozinho. */
+.aviso-painel { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; }
+.aviso-painel.erro-painel { background: rgba(163, 58, 31, 0.08); border-color: #a33a1f; color: #a33a1f; }
+.aviso-painel-fechar { border: 0; background: none; font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; color: inherit; padding: 4px 8px; min-height: 32px; }
 .aba-equipe { border: 1px solid var(--linha); background: var(--papel-claro); border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: var(--peso-medio); cursor: pointer; color: var(--verde-musgo); min-height: 40px; }
 .aba-equipe.ativa { background: var(--verde-musgo); color: #fff; border-color: var(--verde-musgo); }
 .equipe-lista { display: grid; gap: 14px; }
@@ -4228,6 +4225,9 @@ html { scroll-padding-top: 84px; }
 .mensagens-item-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mensagens-previa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-pequeno); }
 .mensagens-vazio { padding: 24px 0; }
+.mensagens.sem-conversas { grid-template-columns: 1fr; }
+.mensagens-sem-conversas { padding: 18px 20px; max-width: 40em; }
+.mensagens-sem-conversas p { margin: 0; }
 .conversa { display: grid; gap: 12px; }
 .conversa-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; border-bottom: 1px solid var(--linha); padding-bottom: 10px; }
 .conversa-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
@@ -4286,6 +4286,7 @@ input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px;
 .link-texto { min-height: 24px; display: inline-flex; align-items: center; }
 
 /* Recomendações (editor e portfólio) */
+.recomendacoes { padding: 14px 18px; }
 .recomendacoes > summary { cursor: pointer; }
 .recomendacoes-lista { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; }
 .recomendacao-item { border-top: 1px solid var(--linha); padding-top: 12px; }
@@ -4315,11 +4316,20 @@ input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px;
 .resumo-vaga-etapas dd { margin: 0; font-weight: 700; font-size: 1.25rem; color: var(--verde-folio-escuro); }
 
 /* Prévia desfocada do Premium (exemplo marcado, sem dado real) e selo de apoiador */
-.previa-premium { position: relative; margin-top: 12px; border-radius: 12px; overflow: hidden; border: 1px dashed var(--cobre-botao); }
+/* Gráfico borrado e aviso empilhados na mesma célula: a caixa cresce para caber o mais alto dos dois,
+   então o texto nunca é cortado em tela estreita. */
+.previa-premium { display: grid; margin-top: 12px; border-radius: 12px; overflow: hidden; border: 1px dashed var(--cobre-botao); }
+.previa-premium > * { grid-area: 1 / 1; min-width: 0; }
 .previa-premium-borrada { filter: blur(3px); opacity: 0.55; pointer-events: none; user-select: none; padding: 8px; }
-.previa-premium-aviso { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 12px; text-align: center; background: rgba(255, 252, 246, 0.55); }
+.previa-premium-aviso { display: grid; align-content: center; justify-items: center; gap: 6px; padding: 16px 12px; text-align: center; background: rgba(255, 252, 246, 0.8); }
+.previa-premium-aviso .trava-carimbo { position: static; justify-self: center; }
 .previa-premium-aviso .botao { margin-top: 4px; }
-@media (max-width: 560px) { .previa-premium { min-height: 220px; } }
 .selo-apoiador { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--cobre-botao); color: var(--creme-papel); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; }
 .selo-destaque-cartao { position: absolute; top: 8px; left: 8px; z-index: 1; padding: 3px 9px; border-radius: 999px; background: var(--cobre-botao); color: var(--creme-papel); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; }
 .moldura-premium { outline: 3px solid var(--cobre-botao); outline-offset: 3px; }
+
+/* Painel da equipe no celular: as 11 abas viram uma faixa que rola de lado, em vez de ocupar meia tela. */
+@media (max-width: 640px) {
+  .equipe .abas-equipe { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+  .equipe .aba-equipe { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; }
+}

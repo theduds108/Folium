@@ -541,8 +541,17 @@ export async function equipeResolverDenuncia(id: string, resolvida: boolean) {
 export async function equipeMudarPlano(id: string, plano: "gratis" | "premium", ate: string | null) {
   const sb = supabase();
   if (!sb) throw new Error("Banco não configurado");
-  const { error } = await sb.from("contas").update({ plano, plano_ate: ate || null, plano_pedido: null }).eq("id", id);
+  const { data, error } = await sb
+    .from("contas")
+    .update({ plano, plano_ate: ate || null, plano_pedido: null })
+    .eq("id", id)
+    .select("plano")
+    .maybeSingle();
   if (error) throw traduzirErro(error);
+  // O banco pode recusar em silêncio (ex.: ninguém da equipe muda o próprio plano). Só diz "liberado" se mudou mesmo.
+  if (!data) throw new Error("Não deu para mudar o plano desta conta. Recarregue a página e tente de novo.");
+  if ((data as { plano: string }).plano !== plano)
+    throw new Error("O plano não mudou: por segurança, ninguém da equipe muda o plano da própria conta. Peça para outra pessoa da equipe.");
 }
 
 export async function equipeTirarPerfil(slug: string) {
