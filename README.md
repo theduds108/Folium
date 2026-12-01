@@ -44,7 +44,7 @@ O projeto começa na UNISAGRADO, em parceria com a instituição, e tem como vis
 | --- | --- |
 | **Portfólio do aluno** | Editor com prévia ao vivo: trabalhos com galeria, experiências, certificados, idiomas, links e currículo (com importação de PDF). Link próprio para compartilhar. |
 | **Busca de talentos** | Filtros por curso, serviço e disponibilidade. Só quem tem conta vê os perfis, para proteger os dados dos alunos. |
-| **Mural de oportunidades** | Freelas, projetos e estágios publicados por negócios da região. O aluno demonstra interesse com um toque. |
+| **Mural de oportunidades** | Freelas, projetos e estágios publicados por negócios da região. O aluno se candidata com um toque e acompanha o status (enviada, vista, em processo, encerrada); a empresa vê os candidatos de cada vaga e atualiza o status. |
 | **Painel do contratante** | Acompanha as vagas publicadas, quem se interessou e os talentos salvos. |
 | **Guia de preços** | Referência de quanto cobrar por serviço, com calculadora, e dicas de segurança para fechar um trabalho. |
 | **Planos** | Grátis e Premium para alunos e contratantes, além de licença institucional. |

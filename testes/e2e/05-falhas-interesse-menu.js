@@ -28,7 +28,7 @@ const entrar = async (page, u) => { await page.goto(BASE + "/entrar/"); await pa
   ok("interesse gravado no banco", (await st()).db.interesses.length === 1);
   await page.reload(); await page.waitForTimeout(2500);
   ok("interesse continua marcado após recarregar", await page.getByText("Candidatura enviada").first().isVisible());
-  await page.locator(".botao-confirmado").first().click(); await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: "retirar" }).first().click(); await page.waitForTimeout(1200);
   ok("desfazer apaga do banco", (await st()).db.interesses.length === 0);
   // Vagas com falha de rede
   await fetch(MOCK + "/__fail?t=oportunidades&n=1"); await page.reload(); await page.waitForTimeout(2500);
