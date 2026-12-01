@@ -222,12 +222,17 @@ async function comContatos(perfis: PerfilComTrabalhos[]): Promise<PerfilComTraba
   });
 }
 
-/** Perfis publicados, mais recentes primeiro. Com `lancarErro`, a falha vira erro (a tela avisa em vez de mostrar "nenhum"). */
+/**
+ * Perfis publicados, quem entrou no Fólium mais recentemente primeiro (criado_em; id desempata).
+ * Não usar atualizado_em: qualquer edição mínima no perfil mudava a posição da pessoa em Talentos
+ * e empurrava os outros para baixo (bug relatado em 01/12). Mesma ordem da função vitrine_publica.
+ * Com `lancarErro`, a falha vira erro (a tela avisa em vez de mostrar "nenhum").
+ */
 export async function listarAlunosReais(lancarErro = false): Promise<Aluno[]> {
   const sb = supabase();
   if (!sb) return [];
   const { data, error } = await lerPerfis((campos) =>
-    sb.from("perfis").select(campos).eq("publicado", true).order("atualizado_em", { ascending: false }).limit(200)
+    sb.from("perfis").select(campos).eq("publicado", true).order("criado_em", { ascending: false }).order("id", { ascending: true }).limit(200)
   );
   if (error) {
     console.error("Erro ao listar perfis", error);
