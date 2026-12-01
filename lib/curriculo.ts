@@ -56,9 +56,10 @@ async function textoDoPdf(arquivo: File, duasColunas = false): Promise<string> {
     pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
   }
   const dados = new Uint8Array(await arquivo.arrayBuffer());
+  const tarefa = pdfjs.getDocument({ data: dados });
   let doc;
   try {
-    doc = await pdfjs.getDocument({ data: dados, isEvalSupported: false }).promise;
+    doc = await tarefa.promise;
   } catch (e) {
     if ((e as Error).name === "PasswordException") throw new Error("Esse PDF tem senha. Tire a senha e tente de novo.");
     throw new Error("Não consegui abrir esse PDF. Tente exportar o currículo de novo em PDF.");
@@ -101,7 +102,7 @@ async function textoDoPdf(arquivo: File, duasColunas = false): Promise<string> {
       laterais.push(emLinhas(pedacos.filter((p) => p.x < corte)));
     }
   }
-  doc.destroy();
+  await tarefa.destroy();
   const texto = [...principais, ...laterais].join("\n");
   if (texto.replace(/\s/g, "").length < 40)
     throw new Error("Esse PDF parece ser uma imagem (foto ou escaneado), então não tem texto para ler. Use o PDF exportado do Word, Canva ou Google Docs.");
