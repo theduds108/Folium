@@ -61,7 +61,8 @@ async function entrar(p, usuario) {
     ok(`${nome}: painel lista os 2 favoritos`, (await q.getByRole("list", { name: "Seus favoritos" }).getByRole("listitem").count()) === 2);
     const nota = q.getByLabel("Sua anotação sobre Ana Souza");
     await nota.fill("Chamar para a campanha de março");
-    await q.getByRole("button", { name: "Salvar anotação" }).first().click(); await q.waitForTimeout(800);
+    // O painel lista o favorito mais recente primeiro (order=criado_em.desc): clica no botão do cartão da Ana.
+    await q.getByRole("listitem").filter({ has: nota }).getByRole("button", { name: "Salvar anotação" }).click(); await q.waitForTimeout(800);
     ok(`${nome}: anotação gravada`, (await estado()).db.salvos.find((s) => s.perfil_slug === "ana-souza").nota === "Chamar para a campanha de março");
     await q.screenshot({ path: `testes/e2e/capturas/favoritos-painel-${nome}.png`, fullPage: true });
     // tirar

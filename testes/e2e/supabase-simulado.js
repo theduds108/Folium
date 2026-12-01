@@ -134,7 +134,7 @@ const server = http.createServer((req, res) => {
       }
       if (fn === "vitrine_publica") {
         if (!vitrineAberta()) return send(res, 200, null);
-        return send(res, 200, (db.perfis || []).filter((r) => r.publicado).map((p) => {
+        return send(res, 200, (db.perfis || []).filter((r) => r.publicado).sort((a, b) => (b.criado_em || "").localeCompare(a.criado_em || "") || String(a.id).localeCompare(String(b.id))).map((p) => {
           const { whatsapp: _w, email_contato: _e, curriculo_url: _c, certificados: _ce, links: _l, experiencias: _x, ...seguro } = p;
           return { ...seguro, trabalhos: (db.trabalhos || []).filter((t) => t.perfil_id === p.id) };
         }));
@@ -339,7 +339,13 @@ const server = http.createServer((req, res) => {
     if (p.startsWith("/rest/v1/")) {
       const t = p.split("/").pop(); db[t] ??= []; const rows = db[t]; const f = filtros(url);
       const objeto = (req.headers.accept || "").includes("vnd.pgrst.object");
-      const volta = (lista) => { if (objeto) { if (lista.length !== 1) return send(res, 406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" }); return send(res, 200, lista[0]); } return send(res, 200, lista, { "content-range": `0-${Math.max(0, lista.length - 1)}/${lista.length}` }); };
+      // Ordem como no PostgREST (?order=col.desc,col2.asc): sem isso, o simulado devolvia na ordem de inserção
+      // e escondia bugs de ordenação (ex.: Talentos por atualizado_em, 01/12).
+      const ordem = (url.searchParams.get("order") || "").split(",").filter(Boolean).map((o) => { const [c, d] = o.split("."); return [c, d === "desc" ? -1 : 1]; });
+      const ordenar = (lista) => (ordem.length ? [...lista].sort((a, b) => { for (const [c, d] of ordem) { const x = a[c] ?? "", y = b[c] ?? ""; if (x < y) return -d; if (x > y) return d; } return 0; }) : lista);
+      // Gatilho tocar_atualizado_em (inicial.sql): todo insert/update em perfis marca atualizado_em.
+      if (t === "perfis" && (req.method === "POST" || req.method === "PATCH")) { const agora = new Date().toISOString(); for (const b of (Array.isArray(body) ? body : [body])) { if (!b) continue; b.atualizado_em = agora; if (req.method === "POST") b.criado_em ??= agora; } }
+      const volta = (lista0, jaOrdenada = false) => { const lista = jaOrdenada ? lista0 : ordenar(lista0); if (objeto) { if (lista.length !== 1) return send(res, 406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" }); return send(res, 200, lista[0]); } return send(res, 200, lista, { "content-range": `0-${Math.max(0, lista.length - 1)}/${lista.length}` }); };
       if (falhar["POST:" + t] > 0 && req.method === "POST") { falhar["POST:" + t]--; return send(res, 500, { message: "simulated" }); }
       if (req.method === "GET" && t === "perfis" && [...semLeitura].some((c) => new RegExp(`(^|[ ,])${c}([ ,]|$)`).test(url.searchParams.get("select") || ""))) return send(res, 401, { code: "42501", message: "permission denied for table perfis" });
       if (falhar[t] > 0 && req.method === "GET") { falhar[t]--; return send(res, 500, { message: "simulated" }); }
@@ -355,7 +361,7 @@ const server = http.createServer((req, res) => {
         if (req.method === "DELETE") { db[t] = rows.filter((r) => !(r.contratante_id === me.id && casa(r, f))); return send(res, 204); }
       }
       if (req.method === "GET" && t === "oportunidades" && /interesses\(count\)/.test(url.searchParams.get("select") || "")) return volta(rows.filter((r) => casa(r, f)).map((r) => ({ ...r, interesses: [{ count: (db.interesses || []).filter((i) => i.oportunidade_id === r.id).length }] })));
-      if (req.method === "GET" && t === "perfis" && /trabalhos(!\w+)?\(/.test(url.searchParams.get("select") || "")) { const colsSel = (url.searchParams.get("select") || "").split(",").map((c) => c.trim().replace(/\(.*$/, "").replace(/!.*$/, "")); const l = rows.filter((r) => casa(r, f)).map((r) => { const o = { trabalhos: (db.trabalhos || []).filter((x) => x.perfil_id === r.id) }; for (const c of colsSel) if (c in r) o[c] = r[c]; return colsSel.includes("*") ? { ...r, ...o } : o; }); return volta(l); }
+      if (req.method === "GET" && t === "perfis" && /trabalhos(!\w+)?\(/.test(url.searchParams.get("select") || "")) { const colsSel = (url.searchParams.get("select") || "").split(",").map((c) => c.trim().replace(/\(.*$/, "").replace(/!.*$/, "")); const l = ordenar(rows.filter((r) => casa(r, f))).map((r) => { const o = { trabalhos: (db.trabalhos || []).filter((x) => x.perfil_id === r.id) }; for (const c of colsSel) if (c in r) o[c] = r[c]; return colsSel.includes("*") ? { ...r, ...o } : o; }); return volta(l, true); }
       if (t === "interesses" && req.method === "POST" && !(db.perfis || []).some((x) => x.id === body.perfil_id)) return send(res, 409, { code: "23503", message: "insert or update on table \"interesses\" violates foreign key constraint" });
       if (req.method === "GET" || req.method === "HEAD") { if (t === "contas" && failContas > 0) { failContas--; return send(res, 500, { message: "simulated network error" }); } return volta(rows.filter((r) => casa(r, f))); }
       if (req.method === "POST" && t === "ocorrencias") {
