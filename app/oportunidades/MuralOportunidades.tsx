@@ -8,7 +8,7 @@ import { Seletor } from "@/components/Seletor";
 import { EsqueletoVaga } from "@/components/Esqueleto";
 import { MOSTRAR_EXEMPLOS } from "@/lib/config";
 import { bancoLigado } from "@/lib/supabase";
-import { desmarcarInteresse, listarOportunidadesReais, marcarInteresse, meusInteresses } from "@/lib/repositorio";
+import { contatoDaVaga, desmarcarInteresse, listarOportunidadesReais, marcarInteresse, meusInteresses } from "@/lib/repositorio";
 import { useSessao } from "@/lib/sessao";
 import { useConta } from "@/lib/conta";
 import { DenunciarVaga } from "@/components/seguranca/DenunciarAntes";
@@ -129,6 +129,12 @@ export function MuralOportunidades() {
     if (!o.real || !usuario) return;
     try {
       await marcarInteresse(o.id, usuario.id);
+      // O contato só é liberado pelo banco depois da candidatura.
+      const contato = await contatoDaVaga(o.id);
+      if (contato) {
+        setReais((l) => l.map((v) => (v.id === o.id ? { ...v, contato } : v)));
+        setAnuncio(`Candidatura enviada: ${o.titulo}. Contato da empresa: ${contato}.`);
+      }
     } catch (e) {
       // Não deu para gravar: desmarca, para o aluno não achar que a empresa recebeu.
       setInteresse((x) => x.filter((i) => i !== o.id));
