@@ -141,11 +141,11 @@ export function paraAluno(p: PerfilComTrabalhos): Aluno {
 }
 
 /**
- * Colunas do portfólio que qualquer conta lê. WhatsApp, e-mail, currículo e certificados ficam de
- * fora: vêm de contatos_perfis(), que só entrega para alunos, equipe e contratantes aprovados
+ * Colunas do portfólio que qualquer conta lê. WhatsApp, e-mail, currículo, certificados, redes
+ * (links) e experiências ficam de fora: vêm de contatos_perfis(), que só entrega para alunos, equipe e contratantes aprovados
  * (migração 20261112000000_seguranca_auditoria.sql).
  */
-const CAMPOS_PERFIL = "id, slug, nome, curso, semestre, cidade, bio, servicos, habilidades, valor_referencia, foto_url, disponivel, publicado, titulo, sobre_longo, conclusao, formacao, modalidades, tipos_vaga, links, experiencias, idiomas, link_publico, trabalhos!perfil_id(*)" as const;
+const CAMPOS_PERFIL = "id, slug, nome, curso, semestre, cidade, bio, servicos, habilidades, valor_referencia, foto_url, disponivel, publicado, titulo, sobre_longo, conclusao, formacao, modalidades, tipos_vaga, idiomas, link_publico, trabalhos!perfil_id(*)" as const;
 /** Banco sem a coluna formacao (SQL de 13/11 ainda não rodado): lê o resto, como antes. */
 const CAMPOS_SEM_FORMACAO = CAMPOS_PERFIL.replace(" formacao,", "");
 /** Quando o banco recusou a coluna formacao (permissão ou coluna ausente): evita repetir a consulta por 2 min nas listas. */
@@ -194,7 +194,7 @@ async function lerPerfis<T>(
   return { ...r3, formacaoLida: false };
 }
 
-type Contatos = Pick<PerfilBanco, "id" | "whatsapp" | "email_contato" | "curriculo_url" | "certificados">;
+type Contatos = Pick<PerfilBanco, "id" | "whatsapp" | "email_contato" | "curriculo_url" | "certificados"> & Partial<Pick<PerfilBanco, "links" | "experiencias">>;
 
 /**
  * Junta os contatos aos perfis. Quem não pode ver (contratante em análise) recebe os perfis
@@ -209,7 +209,7 @@ async function comContatos(perfis: PerfilComTrabalhos[]): Promise<PerfilComTraba
   const r = await sb.rpc("contatos_perfis", { p_ids: ids });
   if (!r.error) lista = (r.data as Contatos[] | null) ?? [];
   else if (funcaoAusente(r.error)) {
-    const d = await sb.from("perfis").select("id, whatsapp, email_contato, curriculo_url, certificados").in("id", ids);
+    const d = await sb.from("perfis").select("id, whatsapp, email_contato, curriculo_url, certificados, links, experiencias").in("id", ids);
     if (d.error) throw traduzirErro(d.error);
     lista = (d.data as Contatos[]) ?? [];
   } else throw traduzirErro(r.error);
@@ -218,16 +218,21 @@ async function comContatos(perfis: PerfilComTrabalhos[]): Promise<PerfilComTraba
     const c = porId.get(p.id);
     return c
       ? { ...p, ...c }
-      : { ...p, whatsapp: "", email_contato: "", curriculo_url: null, certificados: [], contatos_ocultos: true };
+      : { ...p, whatsapp: "", email_contato: "", curriculo_url: null, certificados: [], links: {}, experiencias: [], contatos_ocultos: true };
   });
 }
 
-/** Perfis publicados, mais recentes primeiro. Com `lancarErro`, a falha vira erro (a tela avisa em vez de mostrar "nenhum"). */
+/**
+ * Perfis publicados, quem entrou no Fólium mais recentemente primeiro (criado_em; id desempata).
+ * Não usar atualizado_em: qualquer edição mínima no perfil mudava a posição da pessoa em Talentos
+ * e empurrava os outros para baixo (bug relatado em 01/12). Mesma ordem da função vitrine_publica.
+ * Com `lancarErro`, a falha vira erro (a tela avisa em vez de mostrar "nenhum").
+ */
 export async function listarAlunosReais(lancarErro = false): Promise<Aluno[]> {
   const sb = supabase();
   if (!sb) return [];
   const { data, error } = await lerPerfis((campos) =>
-    sb.from("perfis").select(campos).eq("publicado", true).order("atualizado_em", { ascending: false }).limit(200)
+    sb.from("perfis").select(campos).eq("publicado", true).order("criado_em", { ascending: false }).order("id", { ascending: true }).limit(200)
   );
   if (error) {
     console.error("Erro ao listar perfis", error);
@@ -457,7 +462,7 @@ type LinhaOportunidade = {
   id: string;
   titulo: string;
   empresa: string;
-  contato: string;
+  contato?: string;
   tipo: Oportunidade["tipo"];
   servico: string;
   cidade: string;
@@ -468,6 +473,27 @@ type LinhaOportunidade = {
   destaque: boolean;
   status: "pendente" | "aprovada" | "recusada";
 };
+
+/** Colunas da vaga que qualquer conta lê. O contato vem de contatos_das_vagas() (dono, equipe, candidato e convidado). */
+export const COLUNAS_VAGA = "id, titulo, empresa, tipo, servico, cidade, orcamento, prazo, descricao, criada_em, destaque, status";
+
+/** Preenche o contato das vagas que a pessoa pode ver. Se a função ainda não existe no banco, deixa em branco. */
+export async function comContatosDeVagas<T extends { id: string; contato?: string }>(vagas: T[]): Promise<T[]> {
+  const sb = supabase();
+  if (!sb || !vagas.length) return vagas;
+  const r = await sb.rpc("contatos_das_vagas", { p_ids: vagas.map((v) => v.id) });
+  if (r.error || !r.data) return vagas;
+  const porId = new Map((r.data as { id: string; contato: string }[]).map((c) => [c.id, c.contato]));
+  return vagas.map((v) => ({ ...v, contato: porId.get(v.id) ?? v.contato ?? "" }));
+}
+
+/** Contato de uma vaga só (depois de candidatar). Vazio se a pessoa ainda não pode ver. */
+export async function contatoDaVaga(id: string): Promise<string> {
+  const sb = supabase();
+  if (!sb) return "";
+  const r = await sb.rpc("contatos_das_vagas", { p_ids: [id] });
+  return (r.data as { contato: string }[] | null)?.[0]?.contato ?? "";
+}
 
 function tempoDesde(iso: string) {
   const dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -484,7 +510,7 @@ export async function listarOportunidadesReais(lancarErro = false): Promise<Opor
   if (!sb) return [];
   const { data, error } = await sb
     .from("oportunidades")
-    .select("*")
+    .select(COLUNAS_VAGA)
     .eq("status", "aprovada")
     .order("destaque", { ascending: false })
     .order("criada_em", { ascending: false })
@@ -494,7 +520,7 @@ export async function listarOportunidadesReais(lancarErro = false): Promise<Opor
     if (lancarErro) throw traduzirErro(error);
     return [];
   }
-  return (data as LinhaOportunidade[]).map(paraOportunidade);
+  return (await comContatosDeVagas((data as unknown as LinhaOportunidade[]).map((o) => ({ ...o, id: o.id })))).map(paraOportunidade);
 }
 
 function paraOportunidade(o: LinhaOportunidade): Oportunidade {
@@ -509,7 +535,7 @@ function paraOportunidade(o: LinhaOportunidade): Oportunidade {
     prazo: o.prazo || "A combinar",
     descricao: o.descricao,
     publicadaHa: tempoDesde(o.criada_em),
-    contato: o.contato,
+    contato: o.contato ?? "",
     real: true,
     destaque: !!o.destaque,
   };
@@ -703,14 +729,14 @@ export async function minhasVagas(): Promise<MinhaVaga[]> {
   if (!u.user) return [];
   const { data, error } = await sb
     .from("oportunidades")
-    .select("*, interesses(count)")
+    .select(`${COLUNAS_VAGA}, interesses(count)`)
     .eq("autor_id", u.user.id)
     .order("criada_em", { ascending: false });
   if (error) {
     console.error("Erro ao listar minhas vagas", error);
     return [];
   }
-  return (data as (LinhaOportunidade & { interesses: { count: number }[] })[]).map((o) => ({
+  return (await comContatosDeVagas(data as unknown as (LinhaOportunidade & { interesses: { count: number }[] })[])).map((o) => ({
     ...paraOportunidade(o),
     status: o.status,
     interessados: o.interesses?.[0]?.count ?? 0,

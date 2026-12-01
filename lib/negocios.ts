@@ -6,7 +6,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Aluno } from "./data";
-import { collabsDoPerfil, meusConvitesCollab, paraAluno, recomendacoesDoPerfil, traduzirErro, type PerfilBanco, type TrabalhoBanco } from "./repositorio";
+import { COLUNAS_VAGA, collabsDoPerfil, comContatosDeVagas, meusConvitesCollab, paraAluno, recomendacoesDoPerfil, traduzirErro, type PerfilBanco, type TrabalhoBanco } from "./repositorio";
 import { supabase } from "./supabase";
 import { useConta } from "./conta";
 
@@ -143,6 +143,28 @@ export async function minhasEstatisticas(): Promise<Estatisticas | null> {
   return (data as Estatisticas | null) ?? null;
 }
 
+/** O dono deste portfólio publicado tem Premium em vigor? (só sim/não; sem o SQL ou sem login: false) */
+export async function perfilApoiador(slug: string): Promise<boolean> {
+  const sb = supabase();
+  if (!sb) return false;
+  const { data, error } = await sb.rpc("perfil_apoiador", { p_slug: slug });
+  return !error && data === true;
+}
+
+export type SemanaVisitas = { de: string; ate: string; total: number; contratantes: number; colaboradores: number };
+
+/** Visitas das últimas 8 semanas (só números, nunca quem visitou). Só o Premium recebe; grátis ou sem o SQL: null. */
+export async function minhasEstatisticasSemanas(): Promise<SemanaVisitas[] | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc("minhas_estatisticas_semanas");
+  if (error) {
+    if (semMigracao(error)) return null;
+    throw traduzirErro(error);
+  }
+  return Array.isArray(data) ? (data as SemanaVisitas[]) : null;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Vagas novas (10)
 
@@ -238,11 +260,20 @@ export type Convite = {
   mensagem: string;
   status: "enviado" | "aceito" | "recusado";
   criado_em: string;
-  vaga?: { titulo: string; empresa: string; tipo: string; servico: string; orcamento: string; prazo: string; descricao: string; contato: string } | null;
+  vaga?: { titulo: string; empresa: string; tipo: string; servico: string; orcamento: string; prazo: string; descricao: string; contato?: string } | null;
   perfil?: { nome: string; slug: string } | null;
 };
 
-const SELECT_CONVITE = "*, vaga:oportunidades(titulo, empresa, tipo, servico, orcamento, prazo, descricao, contato), perfil:perfis(nome, slug)";
+const SELECT_CONVITE = "*, vaga:oportunidades(id, titulo, empresa, tipo, servico, orcamento, prazo, descricao), perfil:perfis(nome, slug)";
+
+/** Junta o contato das vagas aos convites (só quem recebeu ou enviou o convite pode ver). */
+async function comContatoDaVaga(lista: Convite[]): Promise<Convite[]> {
+  const ids = lista.filter((c) => c.vaga).map((c) => (c.vaga as { id?: string }).id ?? "").filter(Boolean);
+  if (!ids.length) return lista;
+  const com = await comContatosDeVagas(ids.map((id) => ({ id, contato: "" })));
+  const porId = new Map(com.map((v) => [v.id, v.contato]));
+  return lista.map((c) => (c.vaga ? { ...c, vaga: { ...c.vaga, contato: porId.get((c.vaga as { id?: string }).id ?? "") ?? "" } } : c));
+}
 
 export async function convitesRecebidos(perfilId: string): Promise<Convite[]> {
   const sb = supabase();
@@ -252,7 +283,7 @@ export async function convitesRecebidos(perfilId: string): Promise<Convite[]> {
     if (semMigracao(error)) return [];
     throw traduzirErro(error);
   }
-  return (data as Convite[]) ?? [];
+  return comContatoDaVaga((data as Convite[]) ?? []);
 }
 
 export async function convitesEnviados(contratanteId: string): Promise<Convite[]> {
@@ -263,7 +294,7 @@ export async function convitesEnviados(contratanteId: string): Promise<Convite[]
     if (semMigracao(error)) return [];
     throw traduzirErro(error);
   }
-  return (data as Convite[]) ?? [];
+  return comContatoDaVaga((data as Convite[]) ?? []);
 }
 
 export async function convidar(oportunidadeId: string, perfilId: string, mensagem: string) {
@@ -446,7 +477,7 @@ export async function equipeDados() {
   const sb = supabase();
   if (!sb) throw new Error("Banco não configurado");
   const [vagas, denuncias, feedbacks, contas, perfis] = await Promise.all([
-    sb.from("oportunidades").select("*").order("criada_em", { ascending: false }).limit(100),
+    sb.from("oportunidades").select(COLUNAS_VAGA).order("criada_em", { ascending: false }).limit(100),
     sb.from("denuncias").select("*").order("criada_em", { ascending: false }).limit(100),
     sb.from("feedbacks").select("*").order("criado_em", { ascending: false }).limit(100),
     sb.rpc("equipe_contas"),
@@ -455,7 +486,7 @@ export async function equipeDados() {
   const erro = vagas.error || denuncias.error || feedbacks.error || contas.error;
   if (erro) throw traduzirErro(erro);
   return {
-    vagas: (vagas.data as VagaEquipe[]) ?? [],
+    vagas: await comContatosDeVagas(((vagas.data as unknown as VagaEquipe[]) ?? []).map((v) => ({ ...v, contato: v.contato ?? "" }))),
     denuncias: (denuncias.data as DenunciaEquipe[]) ?? [],
     feedbacks: (feedbacks.data as FeedbackEquipe[]) ?? [],
     // O nome do portfólio completa contas que ainda não têm nome próprio.

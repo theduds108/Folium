@@ -113,7 +113,7 @@ function PainelContratante({ conta, premium }: { conta: Conta; premium: boolean 
                       {v.interessados === 1 ? "1 candidato" : `${v.interessados} candidatos`} · {v.publicadaHa}
                     </span>
                   </div>
-                  {v.status === "aprovada" && <CandidatosVaga vagaId={v.id} total={v.interessados} />}
+                  {v.status === "aprovada" && <CandidatosVaga vagaId={v.id} total={v.interessados} premium={premium} />}
                 </li>
               ))}
             </ul>

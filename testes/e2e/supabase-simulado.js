@@ -134,7 +134,7 @@ const server = http.createServer((req, res) => {
       }
       if (fn === "vitrine_publica") {
         if (!vitrineAberta()) return send(res, 200, null);
-        return send(res, 200, (db.perfis || []).filter((r) => r.publicado).map((p) => {
+        return send(res, 200, (db.perfis || []).filter((r) => r.publicado).sort((a, b) => (b.criado_em || "").localeCompare(a.criado_em || "") || String(a.id).localeCompare(String(b.id))).map((p) => {
           const { whatsapp: _w, email_contato: _e, curriculo_url: _c, certificados: _ce, links: _l, experiencias: _x, ...seguro } = p;
           return { ...seguro, trabalhos: (db.trabalhos || []).filter((t) => t.perfil_id === p.id) };
         }));
@@ -210,13 +210,21 @@ const server = http.createServer((req, res) => {
         if (!novo) return send(res, 400, { code: "P0001", message: "Essa mudança não é possível agora" });
         c.status = novo; return send(res, 200, novo);
       }
+      if (fn === "contatos_das_vagas") {
+        // Contato da vaga: dono, equipe, candidato ou convidado (como no banco).
+        const me = who(req); if (!me) return send(res, 401, { message: "JWT expired" });
+        const equipe = (db.equipe || []).some((e) => e.id === me.id);
+        return send(res, 200, (db.oportunidades || []).filter((o) => (body.p_ids || []).includes(o.id) && (equipe || o.autor_id === me.id
+          || (db.interesses || []).some((i) => i.oportunidade_id === o.id && i.perfil_id === me.id)
+          || (db.convites || []).some((c) => c.oportunidade_id === o.id && c.perfil_id === me.id))).map((o) => ({ id: o.id, contato: o.contato || "" })));
+      }
       if (fn === "contatos_perfis") {
         // Contratante com aprovada_em = null está em análise: só vê os próprios (nenhum).
         const me = who(req); if (!me) return send(res, 401, { message: "JWT expired" });
         const conta = (db.contas || []).find((c) => c.id === me.id);
         const pode = !(conta && conta.tipo === "contratante" && conta.aprovada_em === null) || (db.equipe || []).some((e) => e.id === me.id);
         return send(res, 200, (db.perfis || []).filter((r) => (body.p_ids || []).includes(r.id) && (r.id === me.id || pode))
-          .map((r) => ({ id: r.id, whatsapp: r.whatsapp || "", email_contato: r.email_contato || "", curriculo_url: r.curriculo_url || null, certificados: r.certificados || [] })));
+          .map((r) => ({ id: r.id, whatsapp: r.whatsapp || "", email_contato: r.email_contato || "", curriculo_url: r.curriculo_url || null, certificados: r.certificados || [], links: r.links || {}, experiencias: r.experiencias || [] })));
       }
       // ---- Segurança das pessoas (12/11 à tarde)
       if (fn === "aceitar_termos") { const me = who(req); const c = (db.contas || []).find((x) => me && x.id === me.id); if (c) { c.termos_aceitos_em = new Date().toISOString(); c.termos_versao = body.p_versao; } return send(res, 200, null); }
@@ -252,6 +260,11 @@ const server = http.createServer((req, res) => {
           const autor = x.tipo_conta === "contratante" ? (x.assinatura === "nome" && (c.empresa || c.nome) ? c.empresa || c.nome : "Contratante" + (c.cidade ? ", " + c.cidade : "")) : (x.assinatura === "nome" && pf.nome ? pf.nome + (pf.curso ? ", " + pf.curso : "") : "Estudante" + (pf.curso ? " de " + pf.curso : " da UNISAGRADO"));
           return { texto: x.comentario, autor };
         }));
+      }
+      // Novidades do app (20261201190000): só publicadas e com data até hoje, sem o campo "publicada".
+      if (fn === "novidades_publicas") {
+        const hoje = new Date().toISOString().slice(0, 10);
+        return send(res, 200, (db.novidades || []).filter((x) => x.publicada && x.data <= hoje).sort((a, b) => (a.data === b.data ? (a.criado_em < b.criado_em ? 1 : -1) : a.data < b.data ? 1 : -1)).map((x) => ({ id: x.id, data: x.data, titulo: x.titulo, texto: x.texto, para: x.para, link_href: x.link_href, link_rotulo: x.link_rotulo })));
       }
       if (fn === "parceiras_publicas") {
         return send(res, 200, (db.empresas_parceiras || []).filter((x) => x.autorizado).sort((a, b) => a.ordem - b.ordem).map((x) => ({ nome: x.nome, logo_url: x.logo_url, depoimento: x.depoimento, depoimento_autor: x.depoimento_autor })));
@@ -334,7 +347,13 @@ const server = http.createServer((req, res) => {
     if (p.startsWith("/rest/v1/")) {
       const t = p.split("/").pop(); db[t] ??= []; const rows = db[t]; const f = filtros(url);
       const objeto = (req.headers.accept || "").includes("vnd.pgrst.object");
-      const volta = (lista) => { if (objeto) { if (lista.length !== 1) return send(res, 406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" }); return send(res, 200, lista[0]); } return send(res, 200, lista, { "content-range": `0-${Math.max(0, lista.length - 1)}/${lista.length}` }); };
+      // Ordem como no PostgREST (?order=col.desc,col2.asc): sem isso, o simulado devolvia na ordem de inserção
+      // e escondia bugs de ordenação (ex.: Talentos por atualizado_em, 01/12).
+      const ordem = (url.searchParams.get("order") || "").split(",").filter(Boolean).map((o) => { const [c, d] = o.split("."); return [c, d === "desc" ? -1 : 1]; });
+      const ordenar = (lista) => (ordem.length ? [...lista].sort((a, b) => { for (const [c, d] of ordem) { const x = a[c] ?? "", y = b[c] ?? ""; if (x < y) return -d; if (x > y) return d; } return 0; }) : lista);
+      // Gatilho tocar_atualizado_em (inicial.sql): todo insert/update em perfis marca atualizado_em.
+      if (t === "perfis" && (req.method === "POST" || req.method === "PATCH")) { const agora = new Date().toISOString(); for (const b of (Array.isArray(body) ? body : [body])) { if (!b) continue; b.atualizado_em = agora; if (req.method === "POST") b.criado_em ??= agora; } }
+      const volta = (lista0, jaOrdenada = false) => { const lista = jaOrdenada ? lista0 : ordenar(lista0); if (objeto) { if (lista.length !== 1) return send(res, 406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" }); return send(res, 200, lista[0]); } return send(res, 200, lista, { "content-range": `0-${Math.max(0, lista.length - 1)}/${lista.length}` }); };
       if (falhar["POST:" + t] > 0 && req.method === "POST") { falhar["POST:" + t]--; return send(res, 500, { message: "simulated" }); }
       if (req.method === "GET" && t === "perfis" && [...semLeitura].some((c) => new RegExp(`(^|[ ,])${c}([ ,]|$)`).test(url.searchParams.get("select") || ""))) return send(res, 401, { code: "42501", message: "permission denied for table perfis" });
       if (falhar[t] > 0 && req.method === "GET") { falhar[t]--; return send(res, 500, { message: "simulated" }); }
@@ -350,7 +369,7 @@ const server = http.createServer((req, res) => {
         if (req.method === "DELETE") { db[t] = rows.filter((r) => !(r.contratante_id === me.id && casa(r, f))); return send(res, 204); }
       }
       if (req.method === "GET" && t === "oportunidades" && /interesses\(count\)/.test(url.searchParams.get("select") || "")) return volta(rows.filter((r) => casa(r, f)).map((r) => ({ ...r, interesses: [{ count: (db.interesses || []).filter((i) => i.oportunidade_id === r.id).length }] })));
-      if (req.method === "GET" && t === "perfis" && /trabalhos(!\w+)?\(/.test(url.searchParams.get("select") || "")) { const colsSel = (url.searchParams.get("select") || "").split(",").map((c) => c.trim().replace(/\(.*$/, "").replace(/!.*$/, "")); const l = rows.filter((r) => casa(r, f)).map((r) => { const o = { trabalhos: (db.trabalhos || []).filter((x) => x.perfil_id === r.id) }; for (const c of colsSel) if (c in r) o[c] = r[c]; return colsSel.includes("*") ? { ...r, ...o } : o; }); return volta(l); }
+      if (req.method === "GET" && t === "perfis" && /trabalhos(!\w+)?\(/.test(url.searchParams.get("select") || "")) { const colsSel = (url.searchParams.get("select") || "").split(",").map((c) => c.trim().replace(/\(.*$/, "").replace(/!.*$/, "")); const l = ordenar(rows.filter((r) => casa(r, f))).map((r) => { const o = { trabalhos: (db.trabalhos || []).filter((x) => x.perfil_id === r.id) }; for (const c of colsSel) if (c in r) o[c] = r[c]; return colsSel.includes("*") ? { ...r, ...o } : o; }); return volta(l, true); }
       if (t === "interesses" && req.method === "POST" && !(db.perfis || []).some((x) => x.id === body.perfil_id)) return send(res, 409, { code: "23503", message: "insert or update on table \"interesses\" violates foreign key constraint" });
       if (req.method === "GET" || req.method === "HEAD") { if (t === "contas" && failContas > 0) { failContas--; return send(res, 500, { message: "simulated network error" }); } return volta(rows.filter((r) => casa(r, f))); }
       if (req.method === "POST" && t === "ocorrencias") {
@@ -384,6 +403,18 @@ const server = http.createServer((req, res) => {
         if (!me || !(db.equipe || []).some((e) => e.id === me.id)) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
         if (req.method === "POST") { const b = Array.isArray(body) ? body[0] : body; b.autorizado_em = b.autorizado ? new Date().toISOString() : null; b.criado_em = new Date().toISOString(); b.ordem = b.ordem ?? 0; }
         else if (body.autorizado === false) body.autorizado_em = null;
+      }
+      if (t === "novidades") {
+        // Tabela fechada: só a equipe lê e escreve (o público usa novidades_publicas). Link só interno, como o check do banco.
+        // Sem cabeçalho de login = o próprio teste preparando dados (como rodar SQL direto no banco).
+        const me = who(req); const preparo = !req.headers.authorization;
+        if (!preparo && (!me || !(db.equipe || []).some((e) => e.id === me.id))) return req.method === "GET" ? volta([]) : send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
+        if (req.method === "POST" || req.method === "PATCH") {
+          for (const b of (Array.isArray(body) ? body : [body])) {
+            if (b.link_href && (!/^\/[A-Za-z0-9/_?=&#.-]*$/.test(b.link_href) || b.link_href.startsWith("//"))) return send(res, 400, { code: "23514", message: "violates check constraint novidades_link_href_check" });
+            if (req.method === "POST") b.criado_em = new Date().toISOString();
+          }
+        }
       }
       if (req.method === "POST" && t === "pesquisas_satisfacao") {
         // Como o gatilho preparar_pesquisa_satisfacao: tipo vem da conta, nada nasce publicado, 1 a cada 30 dias.

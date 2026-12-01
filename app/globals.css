@@ -4145,9 +4145,24 @@ html { scroll-padding-top: 84px; }
 .nv { max-width: 760px; }
 .nv-topo h1 { text-transform: none; font-size: clamp(1.7rem, 4.6vw, 2.6rem); line-height: 1.1; margin: 14px 0 8px; }
 .nv-lead { color: var(--texto-suave); margin: 0 0 24px; }
+.nv-resumo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 10px; }
+.nv-resumo p { margin: 0; font-weight: var(--peso-forte); }
+.nv-filtros { display: flex; gap: 8px; flex-wrap: wrap; }
+.nv-filtro { min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; color: inherit; font: inherit; font-size: var(--t-pequeno); cursor: pointer; }
+.nv-filtro.ativo { background: var(--verde-musgo); border-color: var(--verde-musgo); color: #fff; }
+.nv-filtro:focus-visible { outline: 2px solid var(--cobre-botao); outline-offset: 2px; }
+.nv-dica { margin: 0 0 8px; font-size: var(--t-pequeno); }
+.nv-dia { margin-top: 28px; }
+.nv-dia-titulo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--linha); font-size: var(--t-pequeno); text-transform: uppercase; letter-spacing: var(--letras-rotulo); }
+.nv-dia-conta { color: var(--texto-suave); font-weight: normal; text-transform: none; letter-spacing: 0; }
 .nv-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .nv-item { padding: 16px 18px; display: grid; gap: 6px; }
-.nv-item h2 { font-size: var(--t-medio); margin: 0; }
+.nv-item h3 { font-size: var(--t-medio); margin: 0; }
+.novidade-form-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
+.novidade-previa { display: grid; gap: 6px; }
+.rotulo-previa { font-size: var(--t-micro); text-transform: uppercase; letter-spacing: var(--letras-rotulo); }
+.novidade-previa .nv-item { background: var(--creme-papel); }
+.nv-publico { border: 1px solid var(--linha); border-radius: 999px; padding: 0 9px; }
 .nv-item p { margin: 0; }
 .nv-novo { border-color: var(--cobre-botao); }
 .nv-meta { display: flex; align-items: center; gap: 10px; font-size: var(--t-pequeno); color: var(--texto-suave); }
@@ -4281,3 +4296,29 @@ input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px;
 .recomendacao-cartao blockquote p { margin: 0 0 8px; }
 .recomendacao-cartao figcaption { display: grid; gap: 2px; font-size: var(--t-pequeno); }
 .recomendacao-nota { margin: 10px 0 0; font-size: var(--t-pequeno); }
+
+/* Premium: visitas por semana (01/12/2026) */
+.visitas-semanas { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linha); }
+.visitas-semanas-titulo { font-size: var(--t-pequeno, 0.9rem); }
+.visitas-semanas-barras { display: flex; align-items: flex-end; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.visitas-semanas-barras li { flex: 1; display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.visitas-barra { display: flex; flex-direction: column-reverse; width: 100%; max-width: 34px; background: var(--verde-folio); border-radius: 4px 4px 0 0; overflow: hidden; }
+.visitas-barra-contratantes { display: block; width: 100%; background: var(--cobre-botao); }
+.visitas-barra-numero, .visitas-barra-data { font-size: 0.75rem; color: var(--verde-musgo); }
+.visitas-barra-data { opacity: 0.75; }
+
+/* Premium: resumo da vaga (01/12/2026) */
+.resumo-vaga { display: grid; gap: 6px; margin: 10px 0; padding: 12px; border: 1px solid var(--linha); border-radius: 10px; background: var(--creme-papel); }
+.resumo-vaga-etapas { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; }
+.resumo-vaga-etapas div { display: grid; }
+.resumo-vaga-etapas dt { font-size: 0.8rem; color: var(--verde-musgo); opacity: 0.8; }
+.resumo-vaga-etapas dd { margin: 0; font-weight: 700; font-size: 1.25rem; color: var(--verde-folio-escuro); }
+
+/* Prévia desfocada do Premium (exemplo marcado, sem dado real) e selo de apoiador */
+.previa-premium { position: relative; margin-top: 12px; border-radius: 12px; overflow: hidden; border: 1px dashed var(--cobre-botao); }
+.previa-premium-borrada { filter: blur(3px); opacity: 0.55; pointer-events: none; user-select: none; padding: 8px; }
+.previa-premium-aviso { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 12px; text-align: center; background: rgba(255, 252, 246, 0.55); }
+.previa-premium-aviso .botao { margin-top: 4px; }
+@media (max-width: 560px) { .previa-premium { min-height: 220px; } }
+.selo-apoiador { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--cobre-botao); color: var(--creme-papel); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; }
+.moldura-premium { outline: 3px solid var(--cobre-botao); outline-offset: 3px; }

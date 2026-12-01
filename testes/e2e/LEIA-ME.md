@@ -29,7 +29,7 @@ Cada linha sai como `PASS` ou `FAIL`. As capturas de tela ficam em `testes/e2e/c
 | 09-contratante-em-analise | contratante novo só vê contatos depois que a equipe aprova |
 | 11-formacao-collab | ficha Formação (situação, turno, outras formações) salva e aparece no perfil; colegas do trabalho em collab com link na mesma aba |
 | 12-collab-colegas | colega marcado recebe convite, aceita com "minha parte" e o trabalho entra no portfólio dele; aceite sobrevive a novas gravações; desmarcar tira |
-| 13-vitrine-aberta | vitrine aberta do pitch: talentos e portfólios sem login, sem contatos |
+| 13-vitrine-aberta | vitrine aberta do pitch (DESLIGADA em 01/12/2026: só passa com VITRINE_ABERTA = true em lib/config.ts) |
 | 14-link-curto-pdf | link curto /p/endereço (com e sem link público, endereço antigo), PDF com marca, link curto, QR code e nome do arquivo, sem contatos |
 | 15-selo-completo | medidor do editor (o que falta leva à ficha certa), selo "Portfólio completo" no perfil, no cartão de Talentos e na prévia; link público só confere o que a pessoa vê |
 | 10-seguranca-pessoas | aceite do código de conduta, botão Preciso de ajuda (telefones, pausa, faculdade, contratante não vê), denúncia do contratante, pedido de defesa, decisão e suspensão pela equipe, avaliação por critérios às cegas e resposta |
@@ -43,3 +43,4 @@ Cada linha sai como `PASS` ou `FAIL`. As capturas de tela ficam em `testes/e2e/c
 | 22-estagios | empresa registra estágio (barra mais de 30 h/semana, mais de 2 anos e falta de seguro), aluna aceita, modelo de termo com CPF/RG em branco, assinaturas marcadas, horas por semana com confirmação, relatório e encerramento |
 | 20-mensagens | contratante aprovado escreve pelo portfólio, limite de 3 antes da resposta, aluna responde, aviso de mensagem nova, sem contatos na conversa, denúncia com trecho, bloquear/desbloquear, contratante em análise sem botão |
 | 24-candidaturas | candidatura com um clique, "Minhas candidaturas", empresa vê candidatos (abrir marca como vista), muda para em processo e encerra com motivo pronto, aluna vê o status e a bolinha no menu, sem rolagem lateral |
+| 25-talentos-ordem-estavel | Talentos em ordem estável: mais novos no Fólium primeiro, editar o perfil não muda a posição, quem acabou de entrar vai para o topo |
