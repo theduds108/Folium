@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SQL = join(raiz, "supabase/migrations/20261130210000_alertas_vagas.sql");
+const SQL = join(raiz, "supabase/migrations/20261201100000_alertas_vagas.sql");
 const INICIO = "-- <gerado por scripts/gerar-sql-compatibilidade.mjs>";
 const FIM = "-- </gerado>";
 

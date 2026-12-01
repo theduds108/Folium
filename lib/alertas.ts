@@ -1,6 +1,6 @@
 "use client";
 
-// Alertas de vagas por e-mail (01/12/2026). Tabelas e funções em supabase/migrations/20261130210000_alertas_vagas.sql.
+// Alertas de vagas por e-mail (01/12/2026). Tabelas e funções em supabase/migrations/20261201100000_alertas_vagas.sql.
 // Começa desligado para todo mundo; a pessoa liga, escolhe a frequência e pode desligar a qualquer hora.
 // O e-mail só leva o que combina com o perfil dela (mesma conta do selo "Combina" nas vagas).
 

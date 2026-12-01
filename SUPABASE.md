@@ -215,7 +215,7 @@ Rode `20261121120000_equipe_exclui_feedback.sql`. Pode rodar de novo sem problem
 
 O aluno recebe **só as vagas novas que combinam com o portfólio dele** (mesma nota do selo "Combina" no mural) e o contratante aprovado recebe **alunos que combinam com as vagas dele**. Começa desligado para todo mundo (LGPD): cada pessoa liga em **Menu → Alertas por e-mail**, escolhe diário ou semanal e se quer só "combina muito". Todo e-mail tem o link "Parar de receber", que desliga sem login. Nada é enviado antes dos passos 3 a 5.
 
-1. Rode no **SQL Editor** (sem texto selecionado) o arquivo `20261130210000_alertas_vagas.sql`. Pode rodar de novo sem problema. Depois disso as pessoas já conseguem escolher os alertas, mas **nenhum e-mail sai**.
+1. Rode no **SQL Editor** (sem texto selecionado) o arquivo `20261201100000_alertas_vagas.sql`. Pode rodar de novo sem problema. Depois disso as pessoas já conseguem escolher os alertas, mas **nenhum e-mail sai**.
 2. Crie uma conta grátis no **Brevo** (https://www.brevo.com): 300 e-mails por dia, sem precisar de domínio. O SMTP do Gmail que já está no Supabase só serve para o login; os alertas saem pela API do Brevo.
 3. No Brevo: **Senders, Domains & Dedicated IPs → Senders → Add a sender**, use o e-mail que será o remetente (ex.: o Gmail do projeto) e confirme o e-mail que o Brevo mandar. Depois, em **SMTP & API → API Keys → Generate a new API key**, copie a chave (começa com `xkeysib-`).
 4. No SQL Editor, guarde os segredos no Vault (troque os textos entre aspas; não mande a chave no chat nem coloque em arquivo):

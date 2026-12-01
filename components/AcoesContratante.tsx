@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { Aluno } from "@/lib/data";
 import { minhasVagas, type MinhaVaga } from "@/lib/repositorio";
 import { convidar, proporCombinado } from "@/lib/negocios";
+import { MAX_MENSAGEM, iniciarConversa } from "@/lib/mensagens";
 import { mascaraReais } from "@/lib/formato";
 
 /**
@@ -12,7 +13,7 @@ import { mascaraReais } from "@/lib/formato";
  * Os formulários abrem aqui mesmo, sem sair da página.
  */
 export function AcoesContratante({ aluno }: { aluno: Aluno }) {
-  const [aberto, setAberto] = useState<null | "convite" | "combinado">(null);
+  const [aberto, setAberto] = useState<null | "mensagem" | "convite" | "combinado">(null);
   const [vagas, setVagas] = useState<MinhaVaga[] | null>(null);
   const primeiroNome = aluno.nome.split(" ")[0];
 
@@ -24,6 +25,9 @@ export function AcoesContratante({ aluno }: { aluno: Aluno }) {
   return (
     <div className="acoes-contratante">
       <div className="acoes-contratante-botoes">
+        <button type="button" className="botao botao-primario" aria-expanded={aberto === "mensagem"} onClick={() => setAberto(aberto === "mensagem" ? null : "mensagem")}>
+          Enviar mensagem
+        </button>
         <button type="button" className="botao botao-contorno" aria-expanded={aberto === "convite"} onClick={() => setAberto(aberto === "convite" ? null : "convite")}>
           Convidar para uma vaga
         </button>
@@ -31,6 +35,7 @@ export function AcoesContratante({ aluno }: { aluno: Aluno }) {
           Propor um combinado
         </button>
       </div>
+      {aberto === "mensagem" && <FormMensagem aluno={aluno} primeiroNome={primeiroNome} />}
       {aberto === "convite" && <FormConvite aluno={aluno} vagas={vagas} primeiroNome={primeiroNome} onFechar={() => setAberto(null)} />}
       {aberto === "combinado" && <FormCombinado aluno={aluno} vagas={vagas} primeiroNome={primeiroNome} onFechar={() => setAberto(null)} />}
     </div>
@@ -175,6 +180,45 @@ function FormCombinado({ aluno, vagas, primeiroNome, onFechar }: { aluno: Aluno;
       )}
       {erro && <p className="erro" role="alert">{erro}</p>}
       <button type="submit" className="botao botao-primario" disabled={enviando}>{enviando ? "Enviando…" : "Enviar proposta"}</button>
+    </form>
+  );
+}
+
+function FormMensagem({ aluno, primeiroNome }: { aluno: Aluno; primeiroNome: string }) {
+  const [texto, setTexto] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [conversa, setConversa] = useState("");
+
+  if (conversa)
+    return (
+      <p className="aviso" role="status">
+        Mensagem enviada. {primeiroNome} responde por aqui. <Link href={`/mensagens/?c=${conversa}`}>Abrir a conversa</Link>
+      </p>
+    );
+  return (
+    <form
+      className="form form-compacto"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!texto.trim() || !aluno.id) return;
+        setEnviando(true);
+        setErro("");
+        try {
+          setConversa(await iniciarConversa(aluno.id, texto));
+        } catch (err) {
+          setErro((err as Error).message);
+        } finally {
+          setEnviando(false);
+        }
+      }}
+    >
+      <label className="campo">
+        Mensagem para {primeiroNome}
+        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={MAX_MENSAGEM} rows={4} required placeholder="Apresente-se e conte o que precisa. Sem telefone nem e-mail: a conversa fica aqui, dentro do Fólium." />
+      </label>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      <button type="submit" className="botao botao-primario" disabled={enviando || !texto.trim()}>{enviando ? "Enviando…" : "Enviar mensagem"}</button>
     </form>
   );
 }
