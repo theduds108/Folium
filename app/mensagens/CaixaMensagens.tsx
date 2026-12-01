@@ -49,11 +49,11 @@ export function CaixaMensagens() {
   const contratante = conta.tipo === "contratante";
 
   return (
-    <div className={`mensagens ${atual ? "com-conversa" : ""}`}>
+    <div className={`mensagens ${atual ? "com-conversa" : ""} ${!lista.length && !erro ? "sem-conversas" : ""}`}>
       <aside className="mensagens-lista" aria-label="Suas conversas">
         {erro && <p className="erro" role="alert">{erro} <button type="button" className="link-texto" onClick={carregar}>Tentar de novo</button></p>}
         {!lista.length && !erro && (
-          <div className="cartao">
+          <div className="cartao mensagens-sem-conversas">
             {contratante ? (
               <p>Para começar uma conversa, abra o portfólio de um aluno em <Link href="/talentos">Talentos</Link> e clique em <strong>Enviar mensagem</strong>.</p>
             ) : (
@@ -76,13 +76,15 @@ export function CaixaMensagens() {
           ))}
         </ul>
       </aside>
-      <section className="mensagens-conversa" aria-label="Conversa">
-        {atual ? (
-          <Conversa key={atual.id} c={atual} userId={conta.id} onVoltar={() => setAberta(null)} onMudou={carregar} />
-        ) : (
-          <p className="suave mensagens-vazio">Escolha uma conversa ao lado.</p>
-        )}
-      </section>
+      {(atual || lista.length > 0 || erro) && (
+        <section className="mensagens-conversa" aria-label="Conversa">
+          {atual ? (
+            <Conversa key={atual.id} c={atual} userId={conta.id} onVoltar={() => setAberta(null)} onMudou={carregar} />
+          ) : (
+            <p className="suave mensagens-vazio">Escolha uma conversa ao lado.</p>
+          )}
+        </section>
+      )}
     </div>
   );
 }

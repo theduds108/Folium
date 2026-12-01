@@ -168,6 +168,10 @@ function tipoPretendido(): TipoConta | null {
 /* ---------- Banco ---------- */
 
 const cache = new Map<string, Promise<Conta | null>>();
+/** Quando cada conta foi lida. Depois de 1 minuto, a próxima tela lê de novo: assim um Premium
+ *  liberado pela equipe aparece sem precisar sair e entrar (a conta antiga fica na tela enquanto confere). */
+const lidaEm = new Map<string, number>();
+const VALIDADE_CONTA_MS = 60_000;
 
 /**
  * Lê a conta de quem entrou. Se ainda não existir, cria: com o tipo escolhido na tela de
@@ -248,9 +252,10 @@ export function useConta(): EstadoConta {
     // (ao voltar para a aba, a cada hora), a conta continua na tela enquanto confere.
     if (contaDe.current !== usuario.id) setCarregando(true);
     let promessa = cache.get(usuario.id);
-    if (!promessa) {
+    if (!promessa || Date.now() - (lidaEm.get(usuario.id) ?? 0) > VALIDADE_CONTA_MS) {
       promessa = carregarConta(usuario);
       cache.set(usuario.id, promessa);
+      lidaEm.set(usuario.id, Date.now());
     }
     const esta = promessa;
     esta.then((c) => {

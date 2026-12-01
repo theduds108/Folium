@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CabecalhoArquivo } from "@/components/CabecalhoArquivo";
+import { useSessao } from "@/lib/sessao";
 import { formatarData } from "@/lib/formato";
 import {
   equipeAprovarContratante,
@@ -46,7 +47,8 @@ export function PainelEquipe() {
   const [negado, setNegado] = useState(false);
   const [aba, setAba] = useState<Aba | null>(null);
   const [versao, setVersao] = useState(0);
-  const [aviso, setAviso] = useState("");
+  /** Resultado da última ação (ex.: "Premium liberado."). Sucesso some sozinho; erro fica até fechar ou trocar de aba. */
+  const [aviso, setAviso] = useState<{ texto: string; erro: boolean } | null>(null);
   /** Feedback com a pergunta "Excluir?" aberta no próprio cartão. */
   const [excluindo, setExcluindo] = useState<string | null>(null);
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
@@ -72,14 +74,20 @@ export function PainelEquipe() {
     };
   }, [versao]);
 
+  useEffect(() => {
+    if (!aviso || aviso.erro) return;
+    const t = window.setTimeout(() => setAviso(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [aviso]);
+
   const fazer = async (acao: () => Promise<void>, ok: string) => {
-    setAviso("");
+    setAviso(null);
     try {
       await acao();
-      setAviso(ok);
+      setAviso({ texto: ok, erro: false });
       recarregar();
     } catch (e) {
-      setAviso((e as Error).message);
+      setAviso({ texto: (e as Error).message, erro: true });
     }
   };
 
@@ -126,13 +134,18 @@ export function PainelEquipe() {
       )}
       <div className="abas-equipe" role="tablist" aria-label="Seções do painel">
         {ABAS.map((a) => (
-          <button key={a.id} type="button" role="tab" aria-selected={abaAtual === a.id} className={abaAtual === a.id ? "aba-equipe ativa" : "aba-equipe"} onClick={() => setAba(a.id)}>
+          <button key={a.id} type="button" role="tab" aria-selected={abaAtual === a.id} className={abaAtual === a.id ? "aba-equipe ativa" : "aba-equipe"} onClick={() => { setAba(a.id); setAviso(null); }}>
             {a.rotulo}{a.n ? <span className="selo-novas">{a.n}</span> : null}
           </button>
         ))}
       </div>
-      <p className="visualmente-oculto" role="status" aria-live="polite">{aviso}</p>
-      {aviso && <p className="aviso" role="status">{aviso}</p>}
+      <p className="visualmente-oculto" role="status" aria-live="polite">{aviso?.texto ?? ""}</p>
+      {aviso && (
+        <div className={aviso.erro ? "aviso aviso-painel erro-painel" : "aviso aviso-painel"}>
+          <span>{aviso.texto}</span>
+          <button type="button" className="aviso-painel-fechar" onClick={() => setAviso(null)} aria-label="Fechar aviso">×</button>
+        </div>
+      )}
       {!dados && !erro && <p className="suave">Carregando…</p>}
 
       {dados && abaAtual === "metricas" && <MetricasEquipe />}
@@ -307,6 +320,7 @@ type FiltroPlano = "todos" | "pedidos" | "premium";
 function ListaPlanos({ contas, onMudar }: { contas: ContaEquipe[]; onMudar: (c: ContaEquipe, plano: "gratis" | "premium", ate: string | null) => void }) {
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<FiltroPlano>("todos");
+  const { usuario } = useSessao();
   const pediu = (c: ContaEquipe) => !!c.plano_pedido && c.plano === "gratis";
   const n = { todos: contas.length, pedidos: contas.filter(pediu).length, premium: contas.filter((c) => c.plano === "premium").length };
   const termo = busca.trim().toLowerCase();
@@ -338,12 +352,12 @@ function ListaPlanos({ contas, onMudar }: { contas: ContaEquipe[]; onMudar: (c: 
         </div>
       </div>
       {lista.length === 0 && <p className="suave">Nenhuma conta encontrada.</p>}
-      {lista.map((c) => <CartaoPlano key={c.id} c={c} pediu={pediu(c)} onMudar={(plano, ate) => onMudar(c, plano, ate)} />)}
+      {lista.map((c) => <CartaoPlano key={c.id} c={c} pediu={pediu(c)} propria={c.id === usuario?.id} onMudar={(plano, ate) => onMudar(c, plano, ate)} />)}
     </section>
   );
 }
 
-function CartaoPlano({ c, pediu, onMudar }: { c: ContaEquipe; pediu: boolean; onMudar: (plano: "gratis" | "premium", ate: string | null) => void }) {
+function CartaoPlano({ c, pediu, propria, onMudar }: { c: ContaEquipe; pediu: boolean; propria: boolean; onMudar: (plano: "gratis" | "premium", ate: string | null) => void }) {
   const [ate, setAte] = useState(c.plano_ate ?? "");
   const usuario = (c.email ?? "").split("@")[0];
   const nome = c.empresa || c.nome || usuario || "Conta sem nome";
@@ -367,7 +381,11 @@ function CartaoPlano({ c, pediu, onMudar }: { c: ContaEquipe; pediu: boolean; on
         </span>
         {c.criada_em && <span className="suave equipe-conta-desde">desde {dia(c.criada_em)}</span>}
       </div>
-      {confirmar ? (
+      {propria ? (
+        <p className="ajuda" style={{ margin: 0 }}>
+          Esta é a sua conta. Por segurança, ninguém da equipe muda o próprio plano: peça para outra pessoa da equipe.
+        </p>
+      ) : confirmar ? (
         <div className="equipe-confirmar" role="alertdialog" aria-label="Confirmar mudança de plano">
           <p>
             {novo === "premium"
