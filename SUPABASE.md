@@ -210,3 +210,24 @@ O banco confere a ligação e descobre sozinho quem é a outra parte. A mesma pe
 ## Equipe exclui feedback (21/11/2026)
 
 Rode `20261121120000_equipe_exclui_feedback.sql`. Pode rodar de novo sem problema. Ele libera o botão **Excluir** na aba Feedbacks do painel `/equipe`: só quem está na tabela `equipe` consegue apagar, e o site pede confirmação no próprio cartão antes. Sem esse SQL, o botão avisa que não conseguiu excluir.
+
+## Alertas de vagas por e-mail (01/12/2026)
+
+O aluno recebe **só as vagas novas que combinam com o portfólio dele** (mesma nota do selo "Combina" no mural) e o contratante aprovado recebe **alunos que combinam com as vagas dele**. Começa desligado para todo mundo (LGPD): cada pessoa liga em **Menu → Alertas por e-mail**, escolhe diário ou semanal e se quer só "combina muito". Todo e-mail tem o link "Parar de receber", que desliga sem login. Nada é enviado antes dos passos 3 a 5.
+
+1. Rode no **SQL Editor** (sem texto selecionado) o arquivo `20261201100000_alertas_vagas.sql`. Pode rodar de novo sem problema. Depois disso as pessoas já conseguem escolher os alertas, mas **nenhum e-mail sai**.
+2. Crie uma conta grátis no **Brevo** (https://www.brevo.com): 300 e-mails por dia, sem precisar de domínio. O SMTP do Gmail que já está no Supabase só serve para o login; os alertas saem pela API do Brevo.
+3. No Brevo: **Senders, Domains & Dedicated IPs → Senders → Add a sender**, use o e-mail que será o remetente (ex.: o Gmail do projeto) e confirme o e-mail que o Brevo mandar. Depois, em **SMTP & API → API Keys → Generate a new API key**, copie a chave (começa com `xkeysib-`).
+4. No SQL Editor, guarde os segredos no Vault (troque os textos entre aspas; não mande a chave no chat nem coloque em arquivo):
+
+   ```sql
+   select vault.create_secret('brevo', 'alertas_provedor');
+   select vault.create_secret('xkeysib-COLE_A_CHAVE_AQUI', 'alertas_api_key');
+   select vault.create_secret('remetente-confirmado@exemplo.com', 'alertas_remetente');
+   ```
+
+   Com domínio próprio e o Resend, use `resend` no primeiro e o e-mail do domínio verificado no terceiro.
+5. **Prévia sem enviar:** `select * from public.alertas_montar('diario');` mostra quem receberia o quê. `select public.enviar_alertas_vagas('diario');` sem o segredo `alertas_ligado` só conta quantos sairiam.
+6. Para ligar de verdade: `select vault.create_secret('sim', 'alertas_ligado');` e rode `supabase/alertas/ligar-alertas-vagas.sql` (agenda às 9h de Brasília). Para parar: `supabase/alertas/desligar-alertas-vagas.sql`.
+
+Limites e regras: no máximo 250 e-mails por rodada (abaixo do limite do Brevo grátis), até 5 itens por e-mail, vagas dos últimos 30 dias, a mesma vaga nunca é avisada duas vezes, conta suspensa não recebe nem aparece. Se mudar `SERVICOS_POR_AREA` (lib/data.ts) ou `AREAS_POR_CURSO` (lib/compatibilidade.ts), rode `node scripts/gerar-sql-compatibilidade.mjs` e rode o SQL de novo. Os e-mails de alerta usam o mesmo visual dos e-mails de login.

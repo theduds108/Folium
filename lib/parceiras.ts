@@ -1,7 +1,7 @@
 "use client";
 
 // Empresas parceiras (30/11/2026): logos e depoimentos de empresas que AUTORIZARAM aparecer no site.
-// Tabela, regras de acesso e funções em supabase/migrations/20261130210000_empresas_parceiras.sql.
+// Tabela, regras de acesso e funções em supabase/migrations/20261201110000_empresas_parceiras.sql.
 
 import { conferirLogin } from "./gravacao";
 import { semMigracao } from "./negocios";
@@ -9,7 +9,7 @@ import { traduzirErro } from "./repositorio";
 import { supabase } from "./supabase";
 import { ErroFoto, identificarFormato, mb, verificarArquivo } from "./validarFoto";
 
-export const SQL_PARCEIRAS = "Falta rodar o SQL 20261130210000_empresas_parceiras.sql no Supabase.";
+export const SQL_PARCEIRAS = "Falta rodar o SQL 20261201110000_empresas_parceiras.sql no Supabase.";
 
 /** O que qualquer visitante vê: só empresas autorizadas, sem o registro da autorização. */
 export type ParceiraPublica = { nome: string; logo_url: string | null; depoimento: string; depoimento_autor: string };
