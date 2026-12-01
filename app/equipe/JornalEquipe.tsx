@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ImgSegura } from "@/lib/arquivos";
+import { Seletor } from "@/components/Seletor";
 import { formatarData } from "@/lib/formato";
 import { edicaoAtual } from "@/lib/jornal";
-import type { Aluno } from "@/lib/data";
+import { iniciais, unsplash, type Aluno } from "@/lib/data";
 import type { Oportunidade } from "@/lib/conteudo";
 import {
   enviarFoto,
@@ -140,20 +141,47 @@ export function JornalEquipe() {
         <h2 className="h-pequeno">Destaques da edição nº {edicao.numero} (semana de {edicao.data})</h2>
         <p className="suave">Sem escolha, o site revezia entre os alunos disponíveis e usa a vaga em destaque do mural. Só aparecem perfis e vagas reais.</p>
         <div className="linha-campos">
-          <label className="campo">
-            <span>Talento / perfil da semana</span>
-            <select value={escTalento} onChange={(e) => setEscTalento(e.target.value)}>
-              <option value="">Automático</option>
-              {alunos.map((a) => <option key={a.slug} value={a.slug}>{a.nome} · {a.curso}</option>)}
-            </select>
-          </label>
-          <label className="campo">
-            <span>Vaga da semana</span>
-            <select value={escVaga} onChange={(e) => setEscVaga(e.target.value)}>
-              <option value="">Automática</option>
-              {vagas.map((v) => <option key={v.id} value={v.id}>{v.titulo} · {v.empresa}</option>)}
-            </select>
-          </label>
+          <div className="campo">
+            Talento / perfil da semana
+            <Seletor
+              aria-label="Talento ou perfil da semana"
+              busca
+              valor={escTalento}
+              onMudar={setEscTalento}
+              placeholder="Automático"
+              grupos={[{
+                opcoes: [
+                  { valor: "", rotulo: "Automático", detalhe: "O site reveza entre os alunos disponíveis", destaque: true },
+                  ...alunos.map((a) => ({
+                    valor: a.slug,
+                    rotulo: a.nome,
+                    detalhe: a.curso,
+                    avatar: (
+                      <span className="seletor-avatar" aria-hidden="true">
+                        {a.foto ? <ImgSegura src={unsplash(a.foto, 80)} alt="" width={40} height={40} loading="lazy" /> : iniciais(a.nome)}
+                      </span>
+                    ),
+                  })),
+                ],
+              }]}
+            />
+          </div>
+          <div className="campo">
+            Vaga da semana
+            <Seletor
+              aria-label="Vaga da semana"
+              busca
+              valor={escVaga}
+              onMudar={setEscVaga}
+              placeholder="Automática"
+              grupos={[{
+                opcoes: [
+                  { valor: "", rotulo: "Automática", detalhe: "Usa a vaga em destaque do mural", destaque: true },
+                  ...vagas.map((v) => ({ valor: v.id, rotulo: v.titulo, detalhe: `${v.empresa} · ${v.tipo}` })),
+                ],
+              }]}
+            />
+          </div>
         </div>
         <div className="acoes-linha" style={{ marginTop: 12 }}>
           <button type="button" className="botao botao-contorno" disabled={escTalento === (destaques.talento ?? "")} onClick={() => guardarDestaque("talento", escTalento)}>Salvar talento</button>

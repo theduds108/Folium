@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const [, , pasta = "out", porta = "3100"] = process.argv;
 const raiz = path.resolve(pasta);
-const tipos = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".xml": "application/xml" };
+const tipos = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".xml": "application/xml" };
 const regras = JSON.parse(fs.readFileSync(path.join(__dirname, "../../vercel.json"), "utf8")).rewrites ?? [];
 
 function reescrever(caminho) {

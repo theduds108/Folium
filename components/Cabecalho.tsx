@@ -6,6 +6,9 @@ import { MarcaFolium } from "./Marca";
 import { InstalarApp } from "./InstalarApp";
 import { MenuPrincipal, type GrupoMenu } from "./MenuPrincipal";
 import { useConta, type TipoConta } from "@/lib/conta";
+import { useAvisosCandidaturas } from "@/lib/candidaturas";
+import { useJornalNovo } from "@/lib/jornalNovo";
+import { useMensagensNaoLidas } from "@/lib/mensagens";
 import { useConvitesCollabPendentes, useEquipe, useVagasNovas } from "@/lib/negocios";
 
 const ICONE = {
@@ -77,7 +80,10 @@ const NAV: Record<"visitante" | TipoConta, { topo: ItemNav[]; acao: ItemNav; bar
         itens: [
           { href: "/meu-perfil", rotulo: "Meu portfólio", dica: "Editar foto, trabalhos e contato" },
           { href: "/oportunidades", rotulo: "Oportunidades", dica: "Freelas, projetos e estágios" },
+          { href: "/candidaturas", rotulo: "Minhas candidaturas", dica: "Acompanhe cada vaga" },
+          { href: "/mensagens", rotulo: "Mensagens", dica: "Converse sem passar telefone" },
           { href: "/combinados", rotulo: "Combinados", dica: "Propostas, combinados e avaliações" },
+          { href: "/estagios", rotulo: "Estágios", dica: "Termo modelo, assinaturas e horas" },
           { href: "/talentos", rotulo: "Talentos", dica: "Portfólios dos colegas" },
           { href: "/jornal", rotulo: "Jornal" },
         ],
@@ -115,10 +121,12 @@ const NAV: Record<"visitante" | TipoConta, { topo: ItemNav[]; acao: ItemNav; bar
       {
         titulo: "Sua área",
         itens: [
-          { href: "/painel", rotulo: "Meu painel", dica: "Suas vagas e interessados" },
+          { href: "/painel", rotulo: "Meu painel", dica: "Suas vagas e candidatos" },
           { href: "/talentos", rotulo: "Talentos", dica: "Buscar alunos" },
           { href: "/publicar", rotulo: "Publicar vaga" },
+          { href: "/mensagens", rotulo: "Mensagens", dica: "Converse com os alunos" },
           { href: "/combinados", rotulo: "Combinados", dica: "Propostas, convites e avaliações" },
+          { href: "/estagios", rotulo: "Estágios", dica: "Registro, termo modelo e horas" },
           { href: "/oportunidades", rotulo: "Mural de vagas" },
           { href: "/jornal", rotulo: "Jornal" },
         ],
@@ -158,16 +166,25 @@ export function Cabecalho() {
   const vagasNovas = useVagasNovas();
   const convites = useConvitesCollabPendentes();
   const equipe = useEquipe();
+  const mensagens = useMensagensNaoLidas();
+  const jornalNovo = useJornalNovo(logado);
+  const avisosCand = useAvisosCandidaturas();
+  const comSelo = (g: GrupoMenu[]): GrupoMenu[] =>
+    g.map((gr) => ({ ...gr, itens: gr.itens.map((i) => (i.href === "/candidaturas" || i.href === "/painel" ? { ...i, selo: avisosCand } : i)) }));
   const grupos: GrupoMenu[] = equipe
-    ? [...nav.menu, { titulo: "Equipe Fólium", itens: [{ href: "/equipe", rotulo: "Painel da equipe", dica: "Vagas, denúncias, feedbacks e planos" }] }]
-    : nav.menu;
+    ? [...comSelo(nav.menu), { titulo: "Equipe Fólium", itens: [{ href: "/equipe", rotulo: "Painel da equipe", dica: "Vagas, denúncias, feedbacks e planos" }] }]
+    : comSelo(nav.menu);
   // Bolinha com o número de vagas novas na área do aluno, no link do mural.
   // E no "Meu portfólio", os convites de collab esperando resposta.
   const selo = (href: string) =>
     href === "/oportunidades" && vagasNovas > 0 ? (
       <span className="selo-novas" aria-label={`${vagasNovas} ${vagasNovas === 1 ? "vaga nova" : "vagas novas"}`}>{vagasNovas > 9 ? "9+" : vagasNovas}</span>
-    ) : href === "/meu-perfil" && convites > 0 ? (
-      <span className="selo-novas" aria-label={`${convites} ${convites === 1 ? "convite de collab" : "convites de collab"}`}>{convites > 9 ? "9+" : convites}</span>
+    ) : href === "/jornal" && jornalNovo ? (
+      <span className="selo-novas" aria-label="Nova edição do Jornal">Nova</span>
+    ) : href === "/candidaturas" && avisosCand > 0 ? (
+      <span className="selo-novas" aria-label={`${avisosCand} ${avisosCand === 1 ? "candidatura com novidade" : "candidaturas com novidade"}`}>{avisosCand > 9 ? "9+" : avisosCand}</span>
+    ) : (href === "/meu-perfil" || href === "/painel") && convites + mensagens + (href === "/painel" ? avisosCand : 0) > 0 ? (
+      <span className="selo-novas" aria-label={[mensagens > 0 && `${mensagens} ${mensagens === 1 ? "mensagem nova" : "mensagens novas"}`, href === "/painel" && avisosCand > 0 && `${avisosCand} ${avisosCand === 1 ? "candidato novo" : "candidatos novos"}`, convites > 0 && `${convites} ${convites === 1 ? "convite de collab" : "convites de collab"}`].filter(Boolean).join(", ")}>{(() => { const n = convites + mensagens + (href === "/painel" ? avisosCand : 0); return n > 9 ? "9+" : n; })()}</span>
     ) : null;
   // Logado mas a conta ainda carregando: o botão já leva para a área certa depois.
   const acao = logado && !conta ? { href: "/entrar", rotulo: "Minha conta" } : nav.acao;

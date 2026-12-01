@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Area, SeloPlano, TravaPremium } from "@/components/Area";
-import { CartaoAluno } from "@/components/CartaoAluno";
+import { CandidatosVaga } from "@/components/CandidatosVaga";
+import { CartaoAlertas } from "@/components/CartaoAlertas";
+import { FavoritosPainel } from "@/components/FavoritosPainel";
 import { ConvitePesquisa } from "@/components/ConvitePesquisa";
-import { ALUNOS_VITRINE, type Aluno } from "@/lib/data";
 import { RECURSOS, salvarDadosConta, type Conta } from "@/lib/conta";
-import { listarAlunosReais, listarSalvos, minhasVagas, type MinhaVaga } from "@/lib/repositorio";
+import { minhasVagas, type MinhaVaga } from "@/lib/repositorio";
 import { mascaraTelefone, telefoneValido } from "@/lib/formato";
 import { sair } from "@/lib/sessao";
 
@@ -17,27 +18,18 @@ const STATUS: Record<MinhaVaga["status"], { rotulo: string; classe: string }> = 
   recusada: { rotulo: "Não aprovada", classe: "status status-recusada" },
 };
 
-/** Área do contratante: vagas, talentos salvos, dados da empresa e plano. */
+/** Área do contratante: vagas, favoritos, dados da empresa e plano. */
 export default function Painel() {
   return <Area tipo="contratante">{({ conta, premium }) => <PainelContratante conta={conta!} premium={premium} />}</Area>;
 }
 
 function PainelContratante({ conta, premium }: { conta: Conta; premium: boolean }) {
   const [vagas, setVagas] = useState<MinhaVaga[] | null>(null);
-  const [salvos, setSalvos] = useState<Aluno[] | null>(null);
   const recursos = RECURSOS.contratante[premium ? "premium" : "gratis"];
 
   useEffect(() => {
     minhasVagas().then(setVagas);
   }, []);
-
-  useEffect(() => {
-    if (!premium) return;
-    Promise.all([listarSalvos(), listarAlunosReais()]).then(([slugs, reais]) => {
-      const todos = [...reais, ...ALUNOS_VITRINE];
-      setSalvos(slugs.map((s) => todos.find((a) => a.slug === s)).filter((a): a is Aluno => !!a));
-    });
-  }, [premium]);
 
   const noMes = (vagas ?? []).filter((v) => Date.now() - new Date(v.criadaEm).getTime() < 30 * 86_400_000).length;
   const semLimite = recursos.vagasPorMes === Infinity;
@@ -55,7 +47,7 @@ function PainelContratante({ conta, premium }: { conta: Conta; premium: boolean 
           <h1 className="titulo-pagina">{nome ? `Olá, ${nome}` : "Seu painel"}</h1>
           <SeloPlano premium={premium} />
         </div>
-        <p className="cabecalho-arquivo-desc">Publique vagas, acompanhe quem se interessou e guarde os talentos que chamaram sua atenção.</p>
+        <p className="cabecalho-arquivo-desc">Publique vagas, acompanhe os candidatos de cada vaga e guarde os talentos que chamaram sua atenção.</p>
       </header>
 
       {!conta.aprovada && (
@@ -90,6 +82,7 @@ function PainelContratante({ conta, premium }: { conta: Conta; premium: boolean 
       </nav>
 
       <ConvitePesquisa />
+      <CartaoAlertas compacto />
 
       <div className="painel-grade">
         <section className="cartao bloco painel-secao" aria-labelledby="titulo-vagas">
@@ -117,9 +110,10 @@ function PainelContratante({ conta, premium }: { conta: Conta; premium: boolean 
                   <div className="lista-vagas-dados">
                     <span className={STATUS[v.status].classe}>{STATUS[v.status].rotulo}</span>
                     <span className="suave">
-                      {v.interessados === 1 ? "1 aluno interessado" : `${v.interessados} alunos interessados`} · {v.publicadaHa}
+                      {v.interessados === 1 ? "1 candidato" : `${v.interessados} candidatos`} · {v.publicadaHa}
                     </span>
                   </div>
+                  {v.status === "aprovada" && <CandidatosVaga vagaId={v.id} total={v.interessados} />}
                 </li>
               ))}
             </ul>
@@ -132,28 +126,7 @@ function PainelContratante({ conta, premium }: { conta: Conta; premium: boolean 
         <DadosContratante conta={conta} />
       </div>
 
-      <section className="secao" aria-labelledby="titulo-salvos">
-        <div className="secao-titulo">
-          <h2 id="titulo-salvos">Talentos salvos</h2>
-        </div>
-        {!premium ? (
-          <TravaPremium
-            titulo="Guarde quem chamou sua atenção"
-            texto="Com o Premium, o botão Salvar aparece em cada portfólio e a sua lista fica aqui, pronta para quando surgir o próximo trabalho."
-          />
-        ) : salvos === null ? (
-          <p className="suave">Carregando…</p>
-        ) : salvos.length === 0 ? (
-          <div className="cartao bloco painel-vazio">
-            <p className="suave">Abra um portfólio e use o botão <strong>Salvar talento</strong> para ele aparecer aqui.</p>
-            <Link href="/talentos" className="botao botao-contorno">Ver talentos</Link>
-          </div>
-        ) : (
-          <div className="grade-alunos">
-            {salvos.map((a) => <CartaoAluno key={a.slug} aluno={a} />)}
-          </div>
-        )}
-      </section>
+      <FavoritosPainel premium={premium} />
     </div>
   );
 }
@@ -169,7 +142,7 @@ function DadosContratante({ conta }: { conta: Conta }) {
   return (
     <section className="cartao bloco painel-secao" aria-labelledby="titulo-dados">
       <h2 id="titulo-dados" className="h-pequeno">Seus dados</h2>
-      <p className="ajuda" style={{ marginTop: 0 }}>Usados para preencher suas vagas. Só a equipe e os alunos interessados veem o contato.</p>
+      <p className="ajuda" style={{ marginTop: 0 }}>Usados para preencher suas vagas. Só a equipe e os alunos que se candidataram veem o contato.</p>
       <form
         className="form"
         onSubmit={async (e) => {

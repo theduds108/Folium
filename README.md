@@ -44,11 +44,12 @@ O projeto começa na UNISAGRADO, em parceria com a instituição, e tem como vis
 | --- | --- |
 | **Portfólio do aluno** | Editor com prévia ao vivo: trabalhos com galeria, experiências, certificados, idiomas, links e currículo (com importação de PDF). Link próprio para compartilhar. |
 | **Busca de talentos** | Filtros por curso, serviço e disponibilidade. Só quem tem conta vê os perfis, para proteger os dados dos alunos. |
-| **Mural de oportunidades** | Freelas, projetos e estágios publicados por negócios da região. O aluno demonstra interesse com um toque. |
+| **Mural de oportunidades** | Freelas, projetos e estágios publicados por negócios da região. O aluno se candidata com um toque e acompanha o status (enviada, vista, em processo, encerrada); a empresa vê os candidatos de cada vaga e atualiza o status. |
 | **Painel do contratante** | Acompanha as vagas publicadas, quem se interessou e os talentos salvos. |
 | **Guia de preços** | Referência de quanto cobrar por serviço, com calculadora, e dicas de segurança para fechar um trabalho. |
 | **Planos** | Grátis e Premium para alunos e contratantes, além de licença institucional. |
 | **Jornal do Fólium** | Edição semanal com vagas, talentos em destaque e matérias para quem está começando. |
+| **Alertas por e-mail** | Opcional e desligado por padrão: o aluno recebe só vagas que combinam com o portfólio e o contratante, alunos que combinam com as vagas dele, com link para parar de receber. |
 | **Tour guiado** | Apresenta o site na primeira visita, uma única vez por conta. |
 | **Feedback e denúncias** | Aba de feedback em todas as páginas (que também chega por e-mail para a equipe) e denúncia de perfis, com limite contra abuso. |
 | **App instalável (PWA)** | Funciona no navegador e pode ser instalado no celular ou no computador, sem loja de aplicativos. |

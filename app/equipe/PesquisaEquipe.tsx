@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { FolhaMarca } from "@/components/Marca";
 import { formatarData } from "@/lib/formato";
 import {
   equipeExcluirPesquisa,
@@ -60,28 +61,51 @@ export function PesquisaEquipe() {
 
   return (
     <section className="equipe-lista pesquisa-equipe" aria-label="Pesquisa de satisfação">
-      <p className="suave" style={{ margin: 0 }}>
-        Respostas da pesquisa rápida da página Feedback. Cada conta responde no máximo 1 vez a cada 30 dias.
-        Só publique depoimentos autorizados; quem escreveu pode retirar a autorização e ele sai do site na hora.
-      </p>
       <p className="visualmente-oculto" role="status" aria-live="polite">{aviso}</p>
       {aviso && <p className="aviso" role="status">{aviso}</p>}
 
-      <dl className="metricas-totais">
-        <div><dt>Respostas</dt><dd>{r.n}</dd><span className="suave">{r.alunos} alunos · {r.contratantes} contratantes</span></div>
-        <div><dt>Experiência (1 a 5)</dt><dd>{umaCasa(r.nota)}</dd><span className="suave">média das notas</span></div>
-        <div>
+      <aside className="pesquisa-nota" aria-label="Como funciona">
+        <strong>Como funciona</strong>
+        <ul>
+          <li>Cada conta responde no máximo 1 vez a cada 30 dias.</li>
+          <li>Só dá para publicar comentário que a pessoa autorizou como depoimento.</li>
+          <li>Quem escreveu pode retirar a autorização, e o depoimento sai do site na hora.</li>
+        </ul>
+      </aside>
+
+      <dl className="pesquisa-numeros">
+        <div className="pesquisa-numero">
+          <dt>Respostas</dt>
+          <dd>{r.n}</dd>
+          <span>{r.alunos} {r.alunos === 1 ? "aluno" : "alunos"} · {r.contratantes} {r.contratantes === 1 ? "contratante" : "contratantes"}</span>
+        </div>
+        <div className="pesquisa-numero">
+          <dt>Experiência</dt>
+          <dd>{umaCasa(r.nota)}<small>/5</small></dd>
+          <span>média das notas</span>
+        </div>
+        <div className="pesquisa-numero">
           <dt>Recomendação (NPS)</dt>
           <dd>{r.nps === null ? "–" : r.nps > 0 ? `+${r.nps}` : r.nps}</dd>
-          <span className="suave">{r.promotores} dariam 9–10 · {r.neutros} 7–8 · {r.detratores} 0–6</span>
+          <span>
+            {r.promotores} promotores · {r.neutros} neutros · {r.detratores} detratores
+          </span>
         </div>
-        <div><dt>Facilidade (1 a 5)</dt><dd>{umaCasa(r.facilidade)}</dd><span className="suave">média de quem respondeu</span></div>
-        <div><dt>Depoimentos</dt><dd>{r.autorizados}</dd><span className="suave">autorizados · {r.publicados} na página inicial</span></div>
+        <div className="pesquisa-numero">
+          <dt>Facilidade</dt>
+          <dd>{umaCasa(r.facilidade)}<small>/5</small></dd>
+          <span>média de quem respondeu</span>
+        </div>
+        <div className="pesquisa-numero">
+          <dt>Depoimentos</dt>
+          <dd>{r.autorizados}</dd>
+          <span>autorizados · {r.publicados} na página inicial</span>
+        </div>
       </dl>
 
       {r.maisAjudou.length > 0 && (
         <div className="cartao pesquisa-ajudou">
-          <h2 className="h-pequeno">O que mais ajudou</h2>
+          <h2 className="pesquisa-subtitulo">O que mais ajudou</h2>
           <ul>
             {r.maisAjudou.map(([o, n]) => (
               <li key={o}>
@@ -94,7 +118,7 @@ export function PesquisaEquipe() {
         </div>
       )}
 
-      <div className="equipe-filtro-chips" role="group" aria-label="Mostrar">
+      <div className="equipe-filtro-chips pesquisa-filtros" role="group" aria-label="Mostrar">
         {FILTROS.map((f) => (
           <button key={f.id} type="button" className={filtro === f.id ? "chip-filtro ativo" : "chip-filtro"} aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>
             {f.rotulo} <span className="chip-contagem">{f.n}</span>
@@ -102,7 +126,17 @@ export function PesquisaEquipe() {
         ))}
       </div>
 
-      {!visiveis.length && <p className="suave">Nenhuma resposta ainda.</p>}
+      {!visiveis.length && (
+        <div className="pesquisa-vazio">
+          <FolhaMarca tamanho={44} cor="var(--verde-folio)" />
+          <p className="pesquisa-vazio-titulo">{r.n === 0 ? "Ainda não chegou nenhuma resposta." : "Nenhuma resposta neste filtro."}</p>
+          <p className="suave">
+            {r.n === 0
+              ? "Quando alunos e contratantes responderem a pesquisa rápida, os números e os comentários aparecem aqui. O convite fica no painel do contratante e no editor do portfólio."
+              : "Escolha outro filtro para ver as demais respostas."}
+          </p>
+        </div>
+      )}
       {visiveis.map((p) => (
         <article key={p.id} className="cartao equipe-item">
           <div className="combinado-topo">

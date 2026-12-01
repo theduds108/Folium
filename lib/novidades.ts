@@ -25,6 +25,15 @@ export type Novidade = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-01-recomendacoes-linkedin",
+    data: "2026-12-01",
+    titulo: "Recomendações e importar do LinkedIn",
+    texto:
+      "Peça a um professor ou colega para escrever uma recomendação: você manda um link, a pessoa escreve sem criar conta e só aparece no portfólio o que você aprovar. E agora dá para preencher o portfólio com o PDF do seu LinkedIn.",
+    para: "colaborador",
+    link: { href: "/meu-perfil/", rotulo: "Abrir meu portfólio" },
+  },
+  {
     id: "2026-11-30-pesquisa",
     data: "2026-11-30",
     titulo: "Pesquisa de satisfação",

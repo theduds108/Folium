@@ -36,66 +36,91 @@ export const TAMANHO_MAXIMO = 8 * 1024 * 1024;
 /* 1. Ler o texto do arquivo                                           */
 /* ------------------------------------------------------------------ */
 
-export async function textoDoArquivo(arquivo: File): Promise<string> {
+/**
+ * `linkedin`: o PDF "Salvar como PDF" do LinkedIn tem duas colunas (contato, competências e idiomas à esquerda,
+ * resto à direita). Nesse caso lemos a coluna principal inteira e depois a lateral, para as linhas não se misturarem.
+ */
+export async function textoDoArquivo(arquivo: File, opcoes: { linkedin?: boolean } = {}): Promise<string> {
   if (arquivo.size > TAMANHO_MAXIMO) throw new Error("Esse arquivo passa de 8 MB. Use a versão em PDF do seu currículo.");
   const nome = arquivo.name.toLowerCase();
-  if (arquivo.type === "application/pdf" || nome.endsWith(".pdf")) return textoDoPdf(arquivo);
+  if (arquivo.type === "application/pdf" || nome.endsWith(".pdf")) return textoDoPdf(arquivo, !!opcoes.linkedin);
   if (nome.endsWith(".docx")) return textoDoDocx(arquivo);
   if (arquivo.type.startsWith("text/") || nome.endsWith(".txt")) return arquivo.text();
   if (nome.endsWith(".doc")) throw new Error("Arquivos .doc antigos não dá para ler. Salve como PDF ou .docx e tente de novo.");
   throw new Error("Use o currículo em PDF ou Word (.docx).");
 }
 
-async function textoDoPdf(arquivo: File): Promise<string> {
+async function textoDoPdf(arquivo: File, duasColunas = false): Promise<string> {
   const pdfjs = await import("pdfjs-dist");
   if (!pdfjs.GlobalWorkerOptions.workerSrc) {
     pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
   }
   const dados = new Uint8Array(await arquivo.arrayBuffer());
+  const tarefa = pdfjs.getDocument({ data: dados });
   let doc;
   try {
-    doc = await pdfjs.getDocument({ data: dados, isEvalSupported: false }).promise;
+    doc = await tarefa.promise;
   } catch (e) {
     if ((e as Error).name === "PasswordException") throw new Error("Esse PDF tem senha. Tire a senha e tente de novo.");
     throw new Error("Não consegui abrir esse PDF. Tente exportar o currículo de novo em PDF.");
   }
-  const paginas: string[] = [];
-  for (let n = 1; n <= Math.min(doc.numPages, 6); n++) {
-    const pagina = await doc.getPage(n);
-    const conteudo = await pagina.getTextContent();
-    // Agrupa os pedaços de texto por linha (mesma altura na página), da esquerda para a direita.
-    type Pedaco = { x: number; y: number; texto: string; fim: boolean };
-    const pedacos: Pedaco[] = [];
-    for (const item of conteudo.items) {
-      if (!("str" in item)) continue;
-      pedacos.push({ x: item.transform[4], y: item.transform[5], texto: item.str, fim: item.hasEOL });
-    }
+  const principais: string[] = [];
+  const laterais: string[] = [];
+  type Pedaco = { x: number; y: number; texto: string };
+  // Agrupa os pedaços de texto por linha (mesma altura na página), da esquerda para a direita.
+  const emLinhas = (pedacos: Pedaco[]) => {
     const linhas: { y: number; partes: Pedaco[] }[] = [];
     for (const p of pedacos) {
-      if (!p.texto.trim()) continue;
       const linha = linhas.find((l) => Math.abs(l.y - p.y) < 3);
       if (linha) linha.partes.push(p);
       else linhas.push({ y: p.y, partes: [p] });
     }
     linhas.sort((a, b) => b.y - a.y);
-    paginas.push(
-      linhas
-        .map((l) =>
-          l.partes
-            .sort((a, b) => a.x - b.x)
-            .map((p) => p.texto)
-            .join(" ")
-            .replace(/\s+/g, " ")
-            .trim()
-        )
-        .join("\n")
-    );
+    return linhas
+      .map((l) =>
+        l.partes
+          .sort((a, b) => a.x - b.x)
+          .map((p) => p.texto)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim()
+      )
+      .join("\n");
+  };
+  for (let n = 1; n <= Math.min(doc.numPages, 6); n++) {
+    const pagina = await doc.getPage(n);
+    const conteudo = await pagina.getTextContent();
+    const pedacos: Pedaco[] = [];
+    for (const item of conteudo.items) {
+      if (!("str" in item) || !item.str.trim()) continue;
+      pedacos.push({ x: item.transform[4], y: item.transform[5], texto: item.str });
+    }
+    const corte = duasColunas ? inicioDaColunaPrincipal(pedacos.map((p) => p.x)) : null;
+    if (corte === null) principais.push(emLinhas(pedacos));
+    else {
+      principais.push(emLinhas(pedacos.filter((p) => p.x >= corte)));
+      laterais.push(emLinhas(pedacos.filter((p) => p.x < corte)));
+    }
   }
-  doc.destroy();
-  const texto = paginas.join("\n");
+  await tarefa.destroy();
+  const texto = [...principais, ...laterais].join("\n");
   if (texto.replace(/\s/g, "").length < 40)
     throw new Error("Esse PDF parece ser uma imagem (foto ou escaneado), então não tem texto para ler. Use o PDF exportado do Word, Canva ou Google Docs.");
   return texto;
+}
+
+/**
+ * Onde começa a coluna da direita num PDF de duas colunas (o do LinkedIn): é o ponto de partida mais comum
+ * dos trechos de texto à direita da margem. Devolve null quando a página tem uma coluna só.
+ */
+function inicioDaColunaPrincipal(xs: number[]): number | null {
+  const contagem = new Map<number, number>();
+  for (const x of xs) if (x > 120 && x < 330) contagem.set(Math.round(x / 2) * 2, (contagem.get(Math.round(x / 2) * 2) ?? 0) + 1);
+  let melhor = 0;
+  let total = 0;
+  for (const [x, c] of contagem) if (c > total) [melhor, total] = [x, c];
+  const esquerda = xs.filter((x) => x < melhor - 10).length;
+  return total >= 5 && esquerda >= 3 ? melhor - 10 : null;
 }
 
 /** Lê o word/document.xml de dentro do .docx (que é um .zip) sem bibliotecas extras. */
@@ -162,14 +187,14 @@ const norm = (s: string) =>
 type Secao = "resumo" | "experiencia" | "formacao" | "cursos" | "idiomas" | "habilidades" | "contato" | "outra";
 
 const TITULOS_SECAO: [Secao, string[]][] = [
-  ["resumo", ["resumo", "resumo profissional", "perfil", "perfil profissional", "sobre", "sobre mim", "apresentacao", "objetivo", "objetivos", "objetivo profissional", "quem sou"]],
+  ["resumo", ["resumo", "resumo profissional", "perfil", "perfil profissional", "sobre", "sobre mim", "apresentacao", "objetivo", "objetivos", "objetivo profissional", "quem sou", "summary", "about"]],
   [
     "experiencia",
     [
       "experiencia", "experiencias", "experiencia profissional", "experiencias profissionais", "historico profissional",
       "atuacao profissional", "estagios", "estagio", "voluntariado", "trabalho voluntario", "experiencia academica",
       "atividades extracurriculares", "atividades academicas", "atividades complementares", "experiencias relevantes",
-      "experience", "work experience", "professional experience",
+      "experience", "work experience", "professional experience", "volunteer experience", "volunteering",
     ],
   ],
   ["formacao", ["formacao", "formacao academica", "escolaridade", "educacao", "graduacao", "education"]],
@@ -178,7 +203,7 @@ const TITULOS_SECAO: [Secao, string[]][] = [
     [
       "cursos", "cursos complementares", "cursos livres", "cursos extracurriculares", "certificados", "certificacoes",
       "cursos e certificacoes", "cursos e certificados", "formacao complementar", "qualificacoes", "premios",
-      "premios e reconhecimentos", "certifications", "courses",
+      "premios e reconhecimentos", "certifications", "courses", "licencas e certificados", "licencas e certificacoes", "licenses & certifications", "licenses and certifications",
     ],
   ],
   ["idiomas", ["idiomas", "idioma", "linguas", "languages"]],
@@ -187,11 +212,11 @@ const TITULOS_SECAO: [Secao, string[]][] = [
     [
       "habilidades", "competencias", "conhecimentos", "ferramentas", "habilidades tecnicas", "competencias tecnicas",
       "conhecimentos tecnicos", "conhecimentos em informatica", "informatica", "hard skills", "soft skills",
-      "habilidades e competencias", "skills", "softwares",
+      "habilidades e competencias", "skills", "softwares", "principais competencias", "top skills",
     ],
   ],
-  ["contato", ["contato", "contatos", "dados pessoais", "informacoes pessoais", "informacoes de contato"]],
-  ["outra", ["projetos", "portfolio", "informacoes adicionais", "referencias", "interesses", "publicacoes"]],
+  ["contato", ["contato", "contatos", "dados pessoais", "informacoes pessoais", "informacoes de contato", "contact", "contact info"]],
+  ["outra", ["projetos", "portfolio", "informacoes adicionais", "referencias", "interesses", "publicacoes", "publications", "honors & awards", "honors-awards", "honrarias e premios", "projects", "recommendations", "recomendacoes", "patents", "courses and training"]],
 ];
 
 /** Se a linha é o título de uma seção, diz qual. */
@@ -442,7 +467,12 @@ const IDIOMAS: [RegExp, string][] = [
   [/\bportugu[eê]s\b|\bportuguese\b/i, "Português"],
 ];
 const NIVEIS: [RegExp, (typeof NIVEIS_IDIOMA)[number]][] = [
-  [/nativ|materna|native/, "Nativo"],
+  [/nativ|materna|native|bilingue|bilingual/, "Nativo"],
+  // Níveis que o LinkedIn usa: profissional completo, profissional, limitado, elementar.
+  [/profissional completo|full professional|competencia profissional plena/, "Fluente"],
+  [/profissional limitad|limited working|competencia profissional limitada/, "Intermediário"],
+  [/profissional|professional working/, "Avançado"],
+  [/elementar|elementary/, "Básico"],
   [/fluen|fluent/, "Fluente"],
   [/avan[cç]|advanced|c1|c2/, "Avançado"],
   [/intermedi|intermediate|b1|b2|conversa/, "Intermediário"],
@@ -536,6 +566,23 @@ function lerLinks(texto: string): Links {
   return links;
 }
 
+const ESTADOS: Record<string, string> = {
+  acre: "AC", alagoas: "AL", amapa: "AP", amazonas: "AM", bahia: "BA", ceara: "CE", "distrito federal": "DF", "espirito santo": "ES",
+  goias: "GO", maranhao: "MA", "mato grosso": "MT", "mato grosso do sul": "MS", "minas gerais": "MG", para: "PA", paraiba: "PB",
+  parana: "PR", pernambuco: "PE", piaui: "PI", "rio de janeiro": "RJ", "rio grande do norte": "RN", "rio grande do sul": "RS",
+  rondonia: "RO", roraima: "RR", "santa catarina": "SC", "sao paulo": "SP", sergipe: "SE", tocantins: "TO",
+};
+
+/** "Bauru, São Paulo, Brasil" (como o LinkedIn escreve o local) vira "Bauru, SP". */
+function cidadeComoNoLinkedin(linhas: string[]): string | undefined {
+  for (const l of linhas.slice(0, 40)) {
+    const m = /^([A-ZÀ-Ú][\wÀ-ú' .-]{1,40}),\s*([A-ZÀ-Ú][\wÀ-ú ]{2,30}),\s*(?:Brasil|Brazil)$/.exec(l);
+    const uf = m ? ESTADOS[norm(m[2]!)] : undefined;
+    if (m && uf) return `${m[1]!.trim()}, ${uf}`;
+  }
+  return undefined;
+}
+
 const UFS = "AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO";
 
 /** Lê o texto do currículo e devolve o que conseguir reconhecer. */
@@ -545,7 +592,8 @@ export function lerCurriculo(texto: string): DadosCurriculo {
     .replace(/[  -​]/g, " ")
     .split("\n")
     .map((l) => l.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
+    .map((l) => l.replace(/\s*\((?:[^)]*\b(?:anos?|mes(?:es)?|years?|months?|yrs?|mos?)\b[^)]*)\)/gi, "").trim())
+    .filter((l) => l && !/^(?:p[aá]gina|page)\s+\d+\s+(?:de|of)\s+\d+$/i.test(l));
   const tudo = linhas.join("\n");
 
   // Divide em seções pelo título; o que vem antes do primeiro título é o "topo" (nome e contatos).
@@ -575,6 +623,7 @@ export function lerCurriculo(texto: string): DadosCurriculo {
   }
   const cidade = new RegExp(String.raw`([A-ZÀ-Ú][a-zà-ú]+(?:\s+(?:d[aeo]s?\s+)?[A-ZÀ-Ú][a-zà-ú]+){0,3})\s*[-/,–]\s*(${UFS})\b`).exec(tudo);
   if (cidade) d.cidade = `${cidade[1]}, ${cidade[2]}`;
+  else d.cidade = cidadeComoNoLinkedin(linhas);
 
   // Nome: primeira linha do topo com cara de nome (2 a 6 palavras, só letras).
   const ehNome = (l: string) => /^[A-Za-zÀ-ÿ'´ ]{5,70}$/.test(l) && l.trim().split(/\s+/).length >= 2 && l.trim().split(/\s+/).length <= 6 && !secaoDaLinha(l);
@@ -585,7 +634,7 @@ export function lerCurriculo(texto: string): DadosCurriculo {
     d.nome = bruto === bruto.toUpperCase() ? capitalizar(bruto) : bruto;
     // Título: a linha logo abaixo do nome, se for curta e não for contato/endereço.
     const prox = candidatos[iNome + 1];
-    if (prox && prox.length <= 70 && !/[@\d|]|\b(rua|av\.?|avenida|bairro|cep)\b/i.test(prox) && !ehNome(prox) && !secaoDaLinha(prox)) d.titulo = prox;
+    if (prox && prox.length <= 70 && !/[@\d]|\b(rua|av\.?|avenida|bairro|cep)\b/i.test(prox) && !ehNome(prox) && !secaoDaLinha(prox)) d.titulo = prox;
     else if (prox && ehNome(prox) && prox.split(" ").length <= 4 && temPalavra(prox, PALAVRAS_CARGO)) d.titulo = prox;
   }
 

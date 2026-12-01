@@ -43,6 +43,8 @@ export function ImportarCurriculo({
   const id = useId();
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState("");
+  const [modo, setModo] = useState<"arquivo" | "linkedin">("arquivo");
+  const [colado, setColado] = useState("");
   const [dados, setDados] = useState<DadosCurriculo | null>(null);
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
 
@@ -52,14 +54,26 @@ export function ImportarCurriculo({
     dialogo.current?.showModal();
   };
 
-  const ler = async (f: File | undefined) => {
-    if (!f) return;
+  const trocarModo = (m: "arquivo" | "linkedin") => {
+    setModo(m);
+    setErro("");
+    setDados(null);
+  };
+
+  const ler = async (f: File | undefined) => lerDe(f ? () => textoDoArquivo(f, { linkedin: modo === "linkedin" }) : null);
+
+  const lerDe = async (obter: (() => Promise<string>) | null) => {
+    if (!obter) return;
     setErro("");
     setLendo(true);
     try {
-      const d = lerCurriculo(await textoDoArquivo(f));
+      const d = lerCurriculo(await obter());
       if (quantasInformacoes(d) < 2) {
-        setErro("Abri o arquivo, mas não reconheci as informações. Confira se é o seu currículo ou preencha as fichas à mão.");
+        setErro(
+          modo === "linkedin"
+            ? "Não reconheci as informações do seu perfil. Confira se é o PDF (ou o texto) do LinkedIn, ou preencha as fichas à mão."
+            : "Abri o arquivo, mas não reconheci as informações. Confira se é o seu currículo ou preencha as fichas à mão."
+        );
         setDados(null);
         return;
       }
@@ -89,16 +103,39 @@ export function ImportarCurriculo({
       </button>
       <dialog ref={dialogo} className="enquadrar importar-curriculo" aria-labelledby={`${id}-t`}>
         <h2 id={`${id}-t`}>Preencher com meu currículo</h2>
-        <p className="suave" style={{ margin: "0 0 12px" }}>
-          Envie seu currículo em PDF ou Word. A leitura acontece aqui no seu aparelho: o arquivo não é enviado a ninguém. Você confere
-          tudo antes de usar, e nada é salvo até clicar em <strong>Salvar portfólio</strong>.
-        </p>
+        <div className="abas-importar" role="tablist" aria-label="De onde vem a informação">
+          <button type="button" role="tab" aria-selected={modo === "arquivo"} className={modo === "arquivo" ? "ativa" : ""} onClick={() => trocarModo("arquivo")}>
+            Currículo
+          </button>
+          <button type="button" role="tab" aria-selected={modo === "linkedin"} className={modo === "linkedin" ? "ativa" : ""} onClick={() => trocarModo("linkedin")}>
+            LinkedIn
+          </button>
+        </div>
+        {modo === "arquivo" ? (
+          <p className="suave" style={{ margin: "0 0 12px" }}>
+            Envie seu currículo em PDF ou Word. A leitura acontece aqui no seu aparelho: o arquivo não é enviado a ninguém. Você confere
+            tudo antes de usar, e nada é salvo até clicar em <strong>Salvar portfólio</strong>.
+          </p>
+        ) : (
+          <div className="suave" style={{ margin: "0 0 12px" }}>
+            <p style={{ margin: "0 0 8px" }}>
+              O LinkedIn não deixa outros sites entrarem na sua conta, então o Fólium nunca pede sua senha de lá. Em vez disso, use o PDF que o
+              próprio LinkedIn gera:
+            </p>
+            <ol style={{ margin: "0 0 8px", paddingLeft: 20 }}>
+              <li>No LinkedIn, abra o seu perfil.</li>
+              <li>Toque em <strong>Recursos</strong> (no computador) ou <strong>Mais</strong> (no celular) e escolha <strong>Salvar como PDF</strong>.</li>
+              <li>Volte aqui e escolha o PDF baixado, ou copie o texto do perfil e cole abaixo.</li>
+            </ol>
+            <p style={{ margin: 0 }}>A leitura acontece aqui no seu aparelho. Você confere tudo antes de usar.</p>
+          </div>
+        )}
 
         <input
           ref={arquivo}
           type="file"
           hidden
-          accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          accept={modo === "linkedin" ? "application/pdf,.pdf" : "application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
           onChange={(e) => {
             void ler(e.target.files?.[0]);
             e.target.value = "";
@@ -106,9 +143,32 @@ export function ImportarCurriculo({
         />
         <div className="linha-arquivo">
           <button type="button" className="botao botao-primario botao-pequeno" disabled={lendo} onClick={() => arquivo.current?.click()}>
-            {lendo ? "Lendo seu currículo…" : dados ? "Escolher outro arquivo" : "Escolher currículo (PDF ou Word)"}
+            {lendo
+              ? "Lendo…"
+              : dados
+                ? "Escolher outro arquivo"
+                : modo === "linkedin"
+                  ? "Escolher o PDF do LinkedIn"
+                  : "Escolher currículo (PDF ou Word)"}
           </button>
         </div>
+        {modo === "linkedin" && (
+          <div className="campo" style={{ marginTop: 12 }}>
+            <label htmlFor={`${id}-texto`}>Ou cole aqui o texto do seu perfil</label>
+            <textarea
+              id={`${id}-texto`}
+              className="entrada"
+              rows={4}
+              maxLength={30000}
+              value={colado}
+              onChange={(e) => setColado(e.target.value)}
+              placeholder="Resumo, experiência, formação, competências…"
+            />
+            <button type="button" className="botao botao-contorno botao-pequeno" style={{ marginTop: 8 }} disabled={lendo || colado.trim().length < 40} onClick={() => void lerDe(async () => colado)}>
+              Ler o texto colado
+            </button>
+          </div>
+        )}
         {erro && <p className="erro" role="alert">{erro}</p>}
 
         {dados && (

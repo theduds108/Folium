@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { OPORTUNIDADES, type Oportunidade } from "@/lib/conteudo";
 import { GRUPOS_SERVICOS_FILTRO } from "@/components/OpcoesServicos";
@@ -36,7 +37,7 @@ function IconeCheck() {
 export function MuralOportunidades() {
   const { usuario } = useSessao();
   const { conta } = useConta();
-  // "Tenho interesse" é para quem trabalha; contratante só vê as vagas.
+  // "Candidatar-me" é para quem trabalha; contratante só vê as vagas.
   const podeSeInteressar = conta?.tipo !== "contratante";
   const idMesa = useId();
   const [tipo, setTipo] = useState("");
@@ -124,7 +125,7 @@ export function MuralOportunidades() {
   const tenhoInteresse = async (o: Oportunidade) => {
     setErroInteresse(null);
     setInteresse((x) => (x.includes(o.id) ? x : [...x, o.id]));
-    setAnuncio(`Interesse enviado: ${o.titulo}.${o.contato ? ` Contato da empresa: ${o.contato}.` : ""}`);
+    setAnuncio(`Candidatura enviada: ${o.titulo}.${o.contato ? ` Contato da empresa: ${o.contato}.` : ""}`);
     if (!o.real || !usuario) return;
     try {
       await marcarInteresse(o.id, usuario.id);
@@ -132,21 +133,21 @@ export function MuralOportunidades() {
       // Não deu para gravar: desmarca, para o aluno não achar que a empresa recebeu.
       setInteresse((x) => x.filter((i) => i !== o.id));
       setErroInteresse({ id: o.id, texto: (e as Error).message });
-      setAnuncio(`Interesse não enviado: ${(e as Error).message}`);
+      setAnuncio(`Candidatura não enviada: ${(e as Error).message}`);
     }
   };
 
   const desfazer = async (o: Oportunidade) => {
     setErroInteresse(null);
     setInteresse((x) => x.filter((i) => i !== o.id));
-    setAnuncio(`Interesse retirado: ${o.titulo}.`);
+    setAnuncio(`Candidatura retirada: ${o.titulo}.`);
     if (!o.real || !usuario) return;
     try {
       await desmarcarInteresse(o.id, usuario.id);
     } catch (e) {
       setInteresse((x) => (x.includes(o.id) ? x : [...x, o.id]));
       setErroInteresse({ id: o.id, texto: (e as Error).message });
-      setAnuncio(`Não deu para retirar o interesse: ${(e as Error).message}`);
+      setAnuncio(`Não deu para retirar a candidatura: ${(e as Error).message}`);
     }
   };
 
@@ -240,19 +241,30 @@ export function MuralOportunidades() {
                   )}
                   <p className="vaga-desc">{o.descricao}</p>
                   {!podeSeInteressar ? null : marcada && o.contato ? (
-                    <p className="salvo confirmacao" style={{ margin: 0 }}>
-                      <IconeCheck />
-                      <span>Interesse enviado. Fale com a empresa: <strong>{o.contato}</strong></span>
-                    </p>
+                    <div className="candidatura-feita">
+                      <p className="salvo confirmacao" style={{ margin: 0 }}>
+                        <IconeCheck />
+                        <span>Candidatura enviada. Fale com a empresa: <strong>{o.contato}</strong></span>
+                      </p>
+                      <p className="ajuda" style={{ margin: 0 }}>
+                        <Link href="/candidaturas" className="link-denuncia">Acompanhar minhas candidaturas</Link> ·{" "}
+                        <button type="button" className="link-denuncia" onClick={() => desfazer(o)}>retirar</button>
+                      </p>
+                    </div>
                   ) : marcada ? (
-                    <button type="button" className="botao botao-contorno botao-confirmado" onClick={() => desfazer(o)}>
-                      <IconeCheck />
-                      <span className="confirmacao">Interesse enviado</span>
-                      <span className="botao-desfazer">desfazer</span>
-                    </button>
+                    <div className="candidatura-feita">
+                      <p className="salvo confirmacao" style={{ margin: 0 }}>
+                        <IconeCheck />
+                        <span>Candidatura enviada. A empresa recebeu seu portfólio.</span>
+                      </p>
+                      <p className="ajuda" style={{ margin: 0 }}>
+                        <Link href="/candidaturas" className="link-denuncia">Acompanhar minhas candidaturas</Link> ·{" "}
+                        <button type="button" className="link-denuncia" onClick={() => desfazer(o)}>retirar</button>
+                      </p>
+                    </div>
                   ) : (
                     <button type="button" className="botao botao-primario" onClick={() => tenhoInteresse(o)}>
-                      Tenho interesse
+                      Candidatar-me com um clique
                     </button>
                   )}
                   {erroInteresse?.id === o.id && (
